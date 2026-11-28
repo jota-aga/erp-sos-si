@@ -1,0 +1,41 @@
+from decimal import Decimal
+from db.connection import transaction
+from repositories import financeiro_repository
+from enums.movimentacao_status import MovimentacaoStatus
+from enums.tipo_movimentacao_financeira import TipoMovimentacaoFinanceira
+from enums.tipo_conta_financeira import TipoContaFinanceira
+from enums.status_conta_financeira import StatusDaContaFinanceira
+
+def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None, observacao=None):
+    valor = Decimal(str(valor))
+    if valor <= 0:
+        raise ValueError("O valor deve ser maior que zero.")
+    
+    with transaction() as conn:
+        with conn.cursor() as cur:
+            
+            conta = financeiro_repository.obter_para_liquidacao(conta_id, conn)
+            
+            if not conta or conta['status'] == MovimentacaoStatus.CANCELADA.name:
+                raise ValueError("Conta não encontrada ou cancelada.")
+            
+            tipo = conta['tipo']
+            valor_original = conta['valor_original']
+            valor_pago = conta['valor_pago']
+            status = conta['status']
+
+            saldo = Decimal(str(valor_original)) - Decimal(str(valor_pago))
+
+            if valor > saldo:
+                raise ValueError(f"Valor superior ao saldo da conta ({saldo}).")
+            
+            if tipo == TipoContaFinanceira.PAGAR.name:
+                evento = TipoMovimentacaoFinanceira.PAGAMENTO.name  
+            else:
+                evento = TipoMovimentacaoFinanceira.RECEBIMENTO.name
+
+            financeiro_repository.inserir_movimentacao(conta_id, evento, valor, forma, observacao, usuario_email,conn)
+            
+            novo_pago = Decimal(str(valor_pago)) + valor
+            novo_status = StatusDaContaFinanceira.PAGA.name if novo_pago == Decimal(str(valor_original)) else StatusDaContaFinanceira.PARCIAL.name
+            financeiro_repository.atualizar_liquidacao(conta_id, novo_pago, novo_status, conn)
