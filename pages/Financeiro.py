@@ -77,28 +77,59 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
     except Exception as e:
         mensagens.definir_mensagem("erro", "formulario", "Não foi possível concluir a ação: "+str(e)) 
 
-mensagens.exibir_mensagem("tabela_contas")           
+mensagens.exibir_mensagem("tabela_contas_pagamento")           
 try:        
     st.subheader("Contas de Pagamento")
-    df_contas = pd.DataFrame(financeiro_repository.listar_contas(TipoContaFinanceira.PAGAR.name))
-    df_contas["tipo"] = df_contas["tipo"].map(lambda x: TipoContaFinanceira[x].value)
-    df_contas["origem"] = df_contas["origem"].map(lambda x: OrigemContaFinanceira[x].value)
-    df_contas["status"] = df_contas["status"].map(lambda x: StatusDaContaFinanceira[x].value)
-    df_contas["criado_em"] = df_contas["criado_em"].map(lambda x: x.strftime("%d/%m/%Y - %H:%M:%S"))
-    st.dataframe(df_contas, width='stretch', hide_index=True)
-except Exception as e:
-    mensagens.definir_mensagem("cuidado", "tabela_contas", "Não foi possível carregar contas de pagamento: "+str(e))
+    contas_pagamento = financeiro_repository.listar_contas(TipoContaFinanceira.PAGAR.name)
+    df_contas_pagamento = pd.DataFrame(contas_pagamento)
+    df_contas_pagamento["tipo"] = df_contas_pagamento["tipo"].map(lambda x: TipoContaFinanceira[x].value)
+    df_contas_pagamento["origem"] = df_contas_pagamento["origem"].map(lambda x: OrigemContaFinanceira[x].value)
+    df_contas_pagamento["status"] = df_contas_pagamento["status"].map(lambda x: StatusDaContaFinanceira[x].value)
+    df_contas_pagamento["criado_em"] = df_contas_pagamento["criado_em"].map(lambda x: x.strftime("%d/%m/%Y - %H:%M:%S"))
+    pagamento_selecao = st.dataframe(df_contas_pagamento, width='stretch', hide_index=True, selection_mode= "single-row", on_select="rerun")
     
+    if st.button("Cancelar Pagamento selecionado"):
+        if pagamento_selecao.selection.rows:
+            indice = pagamento_selecao.selection.rows[0]
+            conta_pagamento_id = contas_pagamento[indice]["id"]
+            try:
+                financeiro_service.cancelar_conta_manual(conta_pagamento_id)
+                mensagens.definir_mensagem("sucesso", "tabela_contas_pagamento",  "Conta cancelar com sucesso!")
+            except Exception as e: 
+                mensagens.definir_mensagem("erro", "tabela_contas_pagamento",  "Não foi possível cancelar a Conta: " + str(e))
+        else:
+            mensagens.definir_mensagem("cuidado", "tabela_contas_pagamento",  "Selecione uma Conta na tabela")
+        st.rerun()
+except Exception as e:
+    mensagens.definir_mensagem("cuidado", "tabela_contas_pagamento", "Não foi possível carregar contas de pagamento: "+str(e))
+    st.rerun()
+
+mensagens.exibir_mensagem("tabela_contas_recebimento")           
+
 try:        
     st.subheader("Contas de Recebimento")
-    df_contas = pd.DataFrame(financeiro_repository.listar_contas(TipoContaFinanceira.RECEBER.name))
-    df_contas["tipo"] = df_contas["tipo"].map(lambda x: TipoContaFinanceira[x].value)
-    df_contas["origem"] = df_contas["origem"].map(lambda x: OrigemContaFinanceira[x].value)
-    df_contas["status"] = df_contas["status"].map(lambda x: StatusDaContaFinanceira[x].value)
-    df_contas["criado_em"] = df_contas["criado_em"].map(lambda x: x.strftime("%d/%m/%Y - %H:%M:%S"))
-    st.dataframe(df_contas, width='stretch', hide_index=True)
+    contas_recebimento = financeiro_repository.listar_contas(TipoContaFinanceira.RECEBER.name)
+    df_contas_recebimento = pd.DataFrame(contas_recebimento)
+    df_contas_recebimento["tipo"] = df_contas_recebimento["tipo"].map(lambda x: TipoContaFinanceira[x].value)
+    df_contas_recebimento["origem"] = df_contas_recebimento["origem"].map(lambda x: OrigemContaFinanceira[x].value)
+    df_contas_recebimento["status"] = df_contas_recebimento["status"].map(lambda x: StatusDaContaFinanceira[x].value)
+    df_contas_recebimento["criado_em"] = df_contas_recebimento["criado_em"].map(lambda x: x.strftime("%d/%m/%Y - %H:%M:%S"))
+    recebimento_selecao = st.dataframe(df_contas_recebimento, width='stretch', hide_index=True, selection_mode= "single-row", on_select="rerun")
+    if st.button("Cancelar Recebimento selecionado"):
+        if recebimento_selecao.selection.rows:
+            indice = recebimento_selecao.selection.rows[0]
+            conta_recebimento_id = contas_recebimento[indice]["id"]
+            try:
+                financeiro_service.cancelar_conta_manual(conta_recebimento_id)
+                mensagens.definir_mensagem("sucesso", "tabela_contas_recebimento",  "Conta cancelada com sucesso!")
+            except Exception as e: 
+                mensagens.definir_mensagem("erro", "tabela_contas_recebimento",  "Não foi possível cancelar a Conta: " + str(e))
+        else:
+            mensagens.definir_mensagem("cuidado", "tabela_contas_recebimento",  "Selecione uma Conta na tabela")
+        st.rerun()
 except Exception as e:
-    mensagens.definir_mensagem("cuidado", "tabela_contas", "Não foi possível carregar contas: "+str(e))
+    mensagens.definir_mensagem("cuidado", "tabela_contas_recebimento", "Não foi possível carregar contas: "+str(e))
+    st.rerun()
 
     
 mensagens.exibir_mensagem("tabela_financeiro")

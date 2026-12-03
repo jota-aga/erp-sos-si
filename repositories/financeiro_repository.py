@@ -54,6 +54,12 @@ def obter_por_compra_id(compra_id, conn=None):
 def obter_por_venda_id(venda_id, conn=None):
      return fetch_one("SELECT tipo,valor_original,valor_pago,status FROM contas_financeiras WHERE venda_id=%s FOR UPDATE", (venda_id,), conn)
  
+def obter_por_conta_id(conta_id, conn=None):
+    return fetch_one("SELECT id, origem, tipo,valor_original,valor_pago,status FROM contas_financeiras WHERE id=%s FOR UPDATE", (conta_id,), conn)
+ 
+def cancelar_conta_manual(conta_id, conn=None):
+    return execute("UPDATE contas_financeiras SET status='CANCELADA' WHERE id=%s", (conta_id,), conn)
+ 
 def inserir_conta_manual(tipo, descricao, contraparte, valor_pago, valor_original, vencimento):
     return execute("""INSERT INTO contas_financeiras(tipo,origem,descricao,contraparte,valor_original,valor_pago,vencimento)VALUES (%s,'MANUAL',%s,%s,%s,%s,%s)""", (tipo, descricao, contraparte, valor_pago, valor_original, vencimento))
     

@@ -5,6 +5,7 @@ from enums.movimentacao_status import MovimentacaoStatus
 from enums.tipo_movimentacao_financeira import TipoMovimentacaoFinanceira
 from enums.tipo_conta_financeira import TipoContaFinanceira
 from enums.status_conta_financeira import StatusDaContaFinanceira
+from enums.origem_conta_financeira import OrigemContaFinanceira
 
 def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None, observacao=None):
     valor = Decimal(str(valor))
@@ -42,3 +43,15 @@ def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None
 
 def registrar_conta_manual(tipo_conta, descricao, vencimento, valor_original, valor_pago,contraparte):
     financeiro_repository.inserir_conta_manual(tipo_conta, descricao, contraparte, valor_original, valor_pago, vencimento)
+    
+def cancelar_conta_manual(conta_id):
+    conta = financeiro_repository.obter_por_conta_id(conta_id)
+    
+    if(not conta):
+        raise ValueError("Conta não encontrada")
+    
+    if(conta["origem"] != OrigemContaFinanceira.MANUAL.name or conta["status"] != StatusDaContaFinanceira.ABERTA.name):
+        raise ValueError("""Não foi possível cancelar a conta. Para cancelar ela deve ser de origem manual e deve estar em aberto.
+                         Para cancelar conta de origem compra ou venda, vá para seus respectivos módulos.""")
+    
+    financeiro_repository.cancelar_conta_manual(conta_id)
