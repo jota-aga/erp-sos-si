@@ -6,7 +6,7 @@ from enums.tipo_cliente import TipoCliente
 from enums.modo_formulario import ModoFormulario
 from services import fornecedor_service
 
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
 
 def obter_dados_formulario(razao_social, nome_fantasia, documento, telefone, email, ativo):
     return {

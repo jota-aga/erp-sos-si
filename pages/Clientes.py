@@ -7,7 +7,7 @@ from enums.modo_formulario import ModoFormulario
 from services import cliente_service
 import traceback
 
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
 
 def obter_dados_formulario(nome, tipo, documento, telefone, email, endereco, ativo):
     return {

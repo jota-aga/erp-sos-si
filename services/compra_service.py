@@ -5,6 +5,9 @@ from repositories import fornecedor_repository, compra_repository, estoque_repos
 from enums.tipo_movimentacao_estoque import TipoMovimentacaoNoEstoque 
 from enums.status_conta_financeira import StatusDaContaFinanceira 
 from enums.movimentacao_status import MovimentacaoStatus  
+from enums.tipo_conta_financeira import TipoContaFinanceira
+from enums.origem_conta_financeira import OrigemContaFinanceira
+
 
 
 def preparar_itens(itens):
@@ -191,14 +194,17 @@ def cancelar_compra(compra_id, usuario_email=None):
             conn
         )
 
-        financeiro_repository.atualizar_status(
+        financeiro_repository.atualizar_status_tipo_compra(
             compra_id,
             StatusDaContaFinanceira.CANCELADA.name,
             conn
         )
 
-        compra_repository.cancelar(
+        compra_repository.atualizar_status(
             compra_id,
             MovimentacaoStatus.CANCELADA.name,
             conn
         )
+        
+def listar_compras():
+    return compra_repository.listar()

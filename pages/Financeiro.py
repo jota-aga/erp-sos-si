@@ -10,16 +10,38 @@ from enums.forma_pagamento import FormaPagamento
 from enums.origem_conta_financeira import OrigemContaFinanceira
 from enums.forma_pagamento import FormaPagamento
 from utils import mensagens
+from datetime import date, timedelta
+import traceback
 
 st.set_page_config(page_title="Financeiro | Distribuidora ERP", layout="wide")
 
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
 
 usuario=auth.get_usuario()
 st.title("Financeiro")
 
-mensagens.exibir_mensagem("formulario")
+mensagens.exibir_mensagem("formulario_conta")
 
+with st.expander("Cadastrar conta manual", expanded=False):
+     with st.form("conta_manual"):
+        tipo = st.selectbox("Tipo de Conta", [TipoContaFinanceira.PAGAR.name, TipoContaFinanceira.RECEBER.name])
+        descricao = st.text_input("Descrição")
+        vencimento = st.date_input("Vencimento da conta a pagar", value=date.today()+timedelta(days=30))
+        valor_original = st.number_input("Valor a ser pago", 1)
+        valor_pago = st.number_input("Valor já pago", 0)
+        contraparte = st.text_input("Contraparte")
+        if st.form_submit_button("Registrar Conta"):
+            try:
+                financeiro_service.registrar_conta_manual(tipo, descricao, vencimento, valor_original, valor_pago, contraparte)
+                mensagens.definir_mensagem("sucesso", "formulario_conta", "Conta Registrada")
+                        
+            except Exception as e:
+                mensagens.definir_mensagem("erro", "formulario_conta", str(e))
+                                                
+            st.rerun()
+
+
+mensagens.exibir_mensagem("formulario_financeiro")
 pagar,receber=st.tabs(["Contas a pagar","Contas a receber"])
 
 pagar.subheader("Pagamento")
@@ -28,7 +50,7 @@ receber.subheader("Recebimento")
 for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFinanceira.PAGAMENTO.name),
                            (receber,TipoContaFinanceira.RECEBER.name, TipoMovimentacaoFinanceira.RECEBIMENTO.name)]:
     try:
-        with tab:
+        with tab:            
             contas=[x for x in financeiro_repository.listar_contas(tipo) if x['status'] in (StatusDaContaFinanceira.ABERTA.name, 
                                                                 StatusDaContaFinanceira.PARCIAL.name)]
             
@@ -42,10 +64,10 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
                     if st.form_submit_button(f"Registrar {label.lower()}"):
                         try:
                             financeiro_service.registrar_movimentacao_financeira(conta['id'],valor,forma,usuario.get('email'),obs)
-                            mensagens.definir_mensagem("sucesso", "formulario", f"{label} registrado.")
+                            mensagens.definir_mensagem("sucesso", "formulario_financeiro", f"{label} registrado.")
 
                         except Exception as e: 
-                            mensagens.definir_mensagem("erro", "formulario", str(e))
+                            mensagens.definir_mensagem("erro", "formulario_financeiro", str(e))
                         
                         st.rerun()
                             
@@ -57,8 +79,19 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
 
 mensagens.exibir_mensagem("tabela_contas")           
 try:        
-    st.subheader("Todas as contas")
-    df_contas = pd.DataFrame(financeiro_repository.listar_contas(tipo))
+    st.subheader("Contas de Pagamento")
+    df_contas = pd.DataFrame(financeiro_repository.listar_contas(TipoContaFinanceira.PAGAR.name))
+    df_contas["tipo"] = df_contas["tipo"].map(lambda x: TipoContaFinanceira[x].value)
+    df_contas["origem"] = df_contas["origem"].map(lambda x: OrigemContaFinanceira[x].value)
+    df_contas["status"] = df_contas["status"].map(lambda x: StatusDaContaFinanceira[x].value)
+    df_contas["criado_em"] = df_contas["criado_em"].map(lambda x: x.strftime("%d/%m/%Y - %H:%M:%S"))
+    st.dataframe(df_contas, width='stretch', hide_index=True)
+except Exception as e:
+    mensagens.definir_mensagem("cuidado", "tabela_contas", "Não foi possível carregar contas de pagamento: "+str(e))
+    
+try:        
+    st.subheader("Contas de Recebimento")
+    df_contas = pd.DataFrame(financeiro_repository.listar_contas(TipoContaFinanceira.RECEBER.name))
     df_contas["tipo"] = df_contas["tipo"].map(lambda x: TipoContaFinanceira[x].value)
     df_contas["origem"] = df_contas["origem"].map(lambda x: OrigemContaFinanceira[x].value)
     df_contas["status"] = df_contas["status"].map(lambda x: StatusDaContaFinanceira[x].value)

@@ -8,7 +8,7 @@ from utils import mensagens
 
 st.set_page_config(page_title="Cadastros | Distribuidora ERP", layout="wide")
 
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
 
 def obter_dados_formulario(
     sku, nome, categoria, unidade,

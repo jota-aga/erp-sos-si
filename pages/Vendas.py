@@ -8,7 +8,7 @@ from services import cliente_service, produto_service, venda_service
 from utils import mensagens
 import traceback
 st.set_page_config(page_title="Vendas | Distribuidora ERP", layout="wide")
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
 usuario = auth.get_usuario()
 st.title("Vendas")
 st.subheader("Formulário Venda")

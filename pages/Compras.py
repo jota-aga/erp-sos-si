@@ -2,15 +2,13 @@ import streamlit as st
 import pandas as pd
 from datetime import date, timedelta
 from utils import auth
-from repositories.operacoes import listar_compras
 from enums.movimentacao_status import MovimentacaoStatus
 from services import compra_service, fornecedor_service, produto_service
 from utils import mensagens
-import traceback
 
 st.set_page_config(page_title="Compras | Distribuidora ERP", layout="wide")
 
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
     
 usuario = auth.get_usuario()
 
@@ -24,15 +22,14 @@ try:
         mensagens.definir_mensagem("cuidado", "select-boxes", texto="Cadastre ou ative ao menos um fornecedor e um produto antes de registrar compras.")
         mensagens.exibir_mensagem("select-boxes")   
              
-    else:
+    else:        
         with st.form("compra_form"):
             mensagens.exibir_mensagem("formulario")
-            
             fornecedor = st.selectbox("Fornecedor", fornecedores, format_func=lambda x: x['razao_social'])
             documento = st.text_input("Número da nota / documento (opcional)")
             vencimento = st.date_input("Vencimento da conta a pagar", value=date.today()+timedelta(days=30))
             observacao = st.text_input("Observação")
-            
+                            
             st.markdown("**Itens da compra**")
             itens=[]
             for i in range(1,6):
@@ -47,8 +44,8 @@ try:
             if confirmar:
                 try:
                     compra_id=compra_service.registrar_compra(fornecedor['id'],itens,documento,observacao,usuario.get('email'),vencimento)
-                    
                     mensagens.definir_mensagem("sucesso", "formulario", f"Compra #{compra_id} registrada. Estoque e financeiro atualizados.")
+                    
                     st.rerun()
                 except Exception as e:
                     mensagens.definir_mensagem("erro", "formulario", str(e))
@@ -61,7 +58,7 @@ try:
     mensagens.exibir_mensagem("tabela")  
                  
     st.subheader("Histórico de compras")
-    compras = listar_compras()
+    compras = compra_service.listar_compras()
     df = pd.DataFrame(compras)
     df["status"] = df["status"].map(lambda x: MovimentacaoStatus[x].value)
     df["data_compra"] = df["data_compra"].map(lambda x: x.strftime("%d/%m/%Y - %H:%M:%S"))

@@ -7,7 +7,7 @@ from services.dashboard import resumo, vendas_por_mes, produtos_mais_vendidos
 
 st.set_page_config(page_title="Dashboard | Distribuidora ERP", layout="wide")
 
-auth.exibir_tela_login()
+auth.exibir_autenticacao()
     
 st.title("Dashboard gerencial")
 st.caption("Indicadores calculados a partir dos registros persistidos no ERP.")
