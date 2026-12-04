@@ -5,9 +5,12 @@ from datetime import date, timedelta
 from db.connection import transaction
 from repositories import (
     cliente_repository,
+    estoque_saldo_repository,
+    estoque_movimentacao_repository,
     produto_repository,
-    estoque_repository,
     venda_repository,
+    venda_item_repository,
+    conta_financeira_repository,
     financeiro_repository
 )
 from enums.tipo_movimentacao_estoque import TipoMovimentacaoNoEstoque
@@ -85,7 +88,7 @@ def validar_estoque(itens, conn):
             )
 
         saldo = Decimal(str(
-            estoque_repository.bloquear_saldo(produto_id, conn)
+            estoque_saldo_repository.bloquear_saldo(produto_id, conn)
         ))
 
         if saldo < quantidades[produto_id]:
@@ -105,7 +108,7 @@ def registrar_item_venda(venda_id, item, usuario_email, conn):
         str(produto_id)
     )
 
-    venda_repository.inserir_item(
+    venda_item_repository.inserir_item(
         venda_id,
         produto_id,
         quantidade,
@@ -114,13 +117,13 @@ def registrar_item_venda(venda_id, item, usuario_email, conn):
         conn
     )
 
-    saldo = estoque_repository.baixar_quantidade(
+    saldo = estoque_saldo_repository.baixar_quantidade(
         produto_id,
         quantidade,
         conn
     )
 
-    estoque_repository.registrar_movimentacao(
+    estoque_movimentacao_repository.registrar_movimentacao(
         produto_id,
         TipoMovimentacaoNoEstoque.SAIDA_VENDA.name,
         quantidade,
@@ -168,7 +171,7 @@ def registrar_venda(
                 conn
             )
 
-        financeiro_repository.criar_conta_venda(
+        conta_financeira_repository.criar_conta_venda(
             venda_id,
             f"Venda #{venda_id}",
             total,
@@ -180,7 +183,7 @@ def registrar_venda(
     return venda_id
 
 def reverter_registro_venda(venda_id, usuario_email, conn):
-    venda_itens = venda_repository.listar_venda_itens_por_venda_id(
+    venda_itens = venda_item_repository.listar_venda_itens_por_venda_id(
         venda_id,
         conn
     )
@@ -192,13 +195,13 @@ def reverter_registro_venda(venda_id, usuario_email, conn):
         produto_id = item["produto_id"]
         quantidade = Decimal(str(item["quantidade"]))
 
-        saldo = estoque_repository.adicionar_quantidade(
+        saldo = estoque_saldo_repository.adicionar_quantidade(
             produto_id,
             quantidade,
             conn
         )
 
-        estoque_repository.registrar_movimentacao(
+        estoque_movimentacao_repository.registrar_movimentacao(
             produto_id,
             TipoMovimentacaoNoEstoque.ESTORNO_VENDA.name,
             quantidade,
@@ -211,7 +214,7 @@ def reverter_registro_venda(venda_id, usuario_email, conn):
         )
         
 def validar_conta_financeira(venda_id, conn):
-    conta_financeira = financeiro_repository.obter_por_venda_id(venda_id, conn)
+    conta_financeira = conta_financeira_repository.obter_por_venda_id(venda_id, conn)
             
     if(conta_financeira["status"] != StatusDaContaFinanceira.ABERTA.name):
         raise ValueError("Conta Financeira já foi cancelada, recebida totalmente ou recebida parcialmente")
@@ -240,7 +243,7 @@ def cancelar_venda(venda_id, usuario_email=None):
             conn
         )
 
-        financeiro_repository.atualizar_status_tipo_venda(
+        conta_financeira_repository.atualizar_status_tipo_venda(
             venda_id,
             StatusDaContaFinanceira.CANCELADA.name,
             conn

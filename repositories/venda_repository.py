@@ -1,22 +1,12 @@
 from repositories.base_repository import fetch_all, fetch_one, execute
 
-
 def listar(conn=None):
     return fetch_all("""SELECT v.id, v.data_venda, cl.nome AS cliente, v.total, v.status
         FROM vendas v JOIN clientes cl ON cl.id=v.cliente_id ORDER BY v.data_venda DESC""", conn=conn)
 
-
 def inserir(cliente_id, observacao, total, usuario_email, conn=None):
     return execute("INSERT INTO vendas(cliente_id,observacao,total,criado_por) VALUES (%s,%s,%s,%s) RETURNING id",
         (cliente_id, observacao or None, total, usuario_email,), conn, returning=True)
-
-
-def inserir_item(venda_id, produto_id, quantidade, preco, custo, conn=None):
-    return execute("""INSERT INTO venda_itens(venda_id,produto_id,quantidade,preco_unitario,custo_unitario_snapshot)
-        VALUES (%s,%s,%s,%s,%s)""", (venda_id,produto_id,quantidade,preco,custo), conn)
-    
-def listar_venda_itens_por_venda_id(venda_id, conn=None):
-    return fetch_all("SELECT * FROM venda_itens WHERE venda_id=%s", (venda_id,), conn)
 
 def obter_por_id_com_bloqueio(venda_id, conn):
     return fetch_one("SELECT id, data_venda, total, status FROM vendas WHERE id=%s FOR UPDATE", (venda_id,), conn)

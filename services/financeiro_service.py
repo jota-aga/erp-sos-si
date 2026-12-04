@@ -1,6 +1,6 @@
 from decimal import Decimal
 from db.connection import transaction
-from repositories import financeiro_repository
+from repositories import conta_financeira_repository, financeiro_repository
 from enums.movimentacao_status import MovimentacaoStatus
 from enums.tipo_movimentacao_financeira import TipoMovimentacaoFinanceira
 from enums.tipo_conta_financeira import TipoContaFinanceira
@@ -15,7 +15,7 @@ def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None
     with transaction() as conn:
         with conn.cursor() as cur:
             
-            conta = financeiro_repository.obter_para_liquidacao(conta_id, conn)
+            conta = conta_financeira_repository.obter_para_liquidacao(conta_id, conn)
             
             if not conta or conta['status'] == MovimentacaoStatus.CANCELADA.name:
                 raise ValueError("Conta não encontrada ou cancelada.")
@@ -39,13 +39,13 @@ def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None
             
             novo_pago = Decimal(str(valor_pago)) + valor
             novo_status = StatusDaContaFinanceira.PAGA.name if novo_pago == Decimal(str(valor_original)) else StatusDaContaFinanceira.PARCIAL.name
-            financeiro_repository.atualizar_liquidacao(conta_id, novo_pago, novo_status, conn)
+            conta_financeira_repository.atualizar_liquidacao(conta_id, novo_pago, novo_status, conn)
 
 def registrar_conta_manual(tipo_conta, descricao, vencimento, valor_original, valor_pago,contraparte):
-    financeiro_repository.inserir_conta_manual(tipo_conta, descricao, contraparte, valor_original, valor_pago, vencimento)
+    conta_financeira_repository.inserir_conta_manual(tipo_conta, descricao, contraparte, valor_original, valor_pago, vencimento)
     
 def cancelar_conta_manual(conta_id):
-    conta = financeiro_repository.obter_por_conta_id(conta_id)
+    conta = conta_financeira_repository.obter_por_conta_id(conta_id)
     
     if(not conta):
         raise ValueError("Conta não encontrada")
@@ -54,4 +54,4 @@ def cancelar_conta_manual(conta_id):
         raise ValueError("""Não foi possível cancelar a conta. Para cancelar ela deve ser de origem manual e deve estar em aberto.
                          Para cancelar conta de origem compra ou venda, vá para seus respectivos módulos.""")
     
-    financeiro_repository.cancelar_conta_manual(conta_id)
+    conta_financeira_repository.cancelar_conta_manual(conta_id)

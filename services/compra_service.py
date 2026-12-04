@@ -1,14 +1,10 @@
 from decimal import Decimal
 from datetime import date, timedelta
 from db.connection import transaction
-from repositories import fornecedor_repository, compra_repository, estoque_repository, produto_repository, financeiro_repository
+from repositories import estoque_saldo_repository, estoque_movimentacao_repository, fornecedor_repository, compra_repository,compra_item_repository, produto_repository, financeiro_repository, conta_financeira_repository
 from enums.tipo_movimentacao_estoque import TipoMovimentacaoNoEstoque 
 from enums.status_conta_financeira import StatusDaContaFinanceira 
 from enums.movimentacao_status import MovimentacaoStatus  
-from enums.tipo_conta_financeira import TipoContaFinanceira
-from enums.origem_conta_financeira import OrigemContaFinanceira
-
-
 
 def preparar_itens(itens):
     if not itens:
@@ -59,15 +55,15 @@ def registrar_item_compra(compra_id, item, usuario_email, conn):
     if not produto_repository.obter_ativo(produto_id, conn):
         raise ValueError(f"Produto {produto_id} não encontrado ou inativo.")
 
-    compra_repository.inserir_item(
+    compra_item_repository.inserir_item(
         compra_id, produto_id, quantidade, custo, conn
     )
 
-    saldo = estoque_repository.adicionar_quantidade(
+    saldo = estoque_saldo_repository.adicionar_quantidade(
         produto_id, quantidade, conn
     )
 
-    estoque_repository.registrar_movimentacao(
+    estoque_movimentacao_repository.registrar_movimentacao(
         produto_id,
         TipoMovimentacaoNoEstoque.ENTRADA_COMPRA.name,
         quantidade,
@@ -114,7 +110,7 @@ def registrar_compra(
                 compra_id, item, usuario_email, conn
             )
 
-        financeiro_repository.criar_conta_compra(
+        conta_financeira_repository.criar_conta_compra(
             compra_id,
             f"Compra #{compra_id}",
             total,
@@ -126,7 +122,7 @@ def registrar_compra(
     return compra_id
 
 def reverter_registro_compra(compra_id, usuario_email, conn):
-    compra_itens = compra_repository.listar_compra_itens_por_compra_id(
+    compra_itens = compra_item_repository.listar_compra_itens_por_compra_id(
         compra_id,
         conn
     )
@@ -138,7 +134,7 @@ def reverter_registro_compra(compra_id, usuario_email, conn):
         produto_id = item["produto_id"]
         quantidade = Decimal(str(item["quantidade"]))
 
-        quantidade_estoque = estoque_repository.bloquear_saldo(
+        quantidade_estoque = estoque_saldo_repository.bloquear_saldo(
             produto_id,
             conn
         )
@@ -146,13 +142,13 @@ def reverter_registro_compra(compra_id, usuario_email, conn):
         if(quantidade > quantidade_estoque):
             raise ValueError("Não é possível realizar o estorno, pois estoque é menor.")
 
-        saldo = estoque_repository.baixar_quantidade(
+        saldo = estoque_saldo_repository.baixar_quantidade(
             produto_id,
             quantidade,
             conn
         )
 
-        estoque_repository.registrar_movimentacao(
+        estoque_movimentacao_repository.registrar_movimentacao(
             produto_id,
             TipoMovimentacaoNoEstoque.ESTORNO_COMPRA.name,
             quantidade,
@@ -165,7 +161,7 @@ def reverter_registro_compra(compra_id, usuario_email, conn):
         )
         
 def validar_conta_financeira(compra_id, conn):
-    conta_financeira = financeiro_repository.obter_por_compra_id(compra_id, conn)
+    conta_financeira = conta_financeira_repository.obter_por_compra_id(compra_id, conn)
             
     if(conta_financeira["status"] != StatusDaContaFinanceira.ABERTA.name):
         raise ValueError("Conta Financeira já foi cancelada, paga totalmente ou paga parcialmente")
@@ -194,7 +190,7 @@ def cancelar_compra(compra_id, usuario_email=None):
             conn
         )
 
-        financeiro_repository.atualizar_status_tipo_compra(
+        conta_financeira_repository.atualizar_status_tipo_compra(
             compra_id,
             StatusDaContaFinanceira.CANCELADA.name,
             conn
