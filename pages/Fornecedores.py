@@ -1,8 +1,6 @@
 import streamlit as st
 import pandas as pd
 from utils import auth, mensagens
-from enums.tipo_unidade import TipoUnidade
-from enums.tipo_cliente import TipoCliente
 from enums.modo_formulario import ModoFormulario
 from services import fornecedor_service
 

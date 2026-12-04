@@ -55,3 +55,6 @@ def cancelar_conta_manual(conta_id):
                          Para cancelar conta de origem compra ou venda, vá para seus respectivos módulos.""")
     
     conta_financeira_repository.cancelar_conta_manual(conta_id)
+    
+def listar_movimentacoes_financeira():
+    return financeiro_repository.listar_movimentacoes()

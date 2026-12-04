@@ -1,8 +1,7 @@
 import streamlit as st
 import pandas as pd
 from utils import auth
-from repositories import financeiro_repository
-from services import financeiro_service
+from services import financeiro_service, conta_financeira_service
 from enums.tipo_conta_financeira import TipoContaFinanceira
 from enums.tipo_movimentacao_financeira import TipoMovimentacaoFinanceira
 from enums.status_conta_financeira import StatusDaContaFinanceira
@@ -51,7 +50,7 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
                            (receber,TipoContaFinanceira.RECEBER.name, TipoMovimentacaoFinanceira.RECEBIMENTO.name)]:
     try:
         with tab:            
-            contas=[x for x in financeiro_repository.listar_contas(tipo) if x['status'] in (StatusDaContaFinanceira.ABERTA.name, 
+            contas=[x for x in conta_financeira_service.listar_contas(tipo) if x['status'] in (StatusDaContaFinanceira.ABERTA.name, 
                                                                 StatusDaContaFinanceira.PARCIAL.name)]
             
             if contas:
@@ -80,7 +79,7 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
 mensagens.exibir_mensagem("tabela_contas_pagamento")           
 try:        
     st.subheader("Contas de Pagamento")
-    contas_pagamento = financeiro_repository.listar_contas(TipoContaFinanceira.PAGAR.name)
+    contas_pagamento = conta_financeira_service.listar_contas_por_tipo(TipoContaFinanceira.PAGAR.name)
     df_contas_pagamento = pd.DataFrame(contas_pagamento)
     df_contas_pagamento["tipo"] = df_contas_pagamento["tipo"].map(lambda x: TipoContaFinanceira[x].value)
     df_contas_pagamento["origem"] = df_contas_pagamento["origem"].map(lambda x: OrigemContaFinanceira[x].value)
@@ -108,7 +107,7 @@ mensagens.exibir_mensagem("tabela_contas_recebimento")
 
 try:        
     st.subheader("Contas de Recebimento")
-    contas_recebimento = financeiro_repository.listar_contas(TipoContaFinanceira.RECEBER.name)
+    contas_recebimento = conta_financeira_service.listar_contas_por_tipo(TipoContaFinanceira.RECEBER.name)
     df_contas_recebimento = pd.DataFrame(contas_recebimento)
     df_contas_recebimento["tipo"] = df_contas_recebimento["tipo"].map(lambda x: TipoContaFinanceira[x].value)
     df_contas_recebimento["origem"] = df_contas_recebimento["origem"].map(lambda x: OrigemContaFinanceira[x].value)
@@ -135,7 +134,7 @@ except Exception as e:
 mensagens.exibir_mensagem("tabela_financeiro")
 try:  
     st.subheader("Histórico financeiro")
-    df_historico = pd.DataFrame(financeiro_repository.listar_movimentacoes())
+    df_historico = pd.DataFrame(financeiro_service.listar_movimentacoes_financeira())
     df_historico["tipo"] = df_historico["tipo"].map(lambda x: TipoMovimentacaoFinanceira[x].value)
     df_historico["conta_tipo"] = df_historico["conta_tipo"].map(lambda x: TipoContaFinanceira[x].value)
     df_historico["forma"] = df_historico["forma"].map(lambda x: FormaPagamento[x].value)
