@@ -5,24 +5,47 @@ from enums.tipo_unidade import TipoUnidade
 from enums.tipo_cliente import TipoCliente
 from enums.modo_formulario import ModoFormulario
 from services import cliente_service
+from entities.cliente import Cliente 
 import traceback
 
 auth.exibir_autenticacao()
-
-def obter_dados_formulario(nome, tipo, documento, telefone, email, endereco, ativo):
-    return {
-        "nome": nome.strip(),
-        "tipo": tipo,
-        "documento": documento.strip() if documento else None,
-        "telefone": telefone.strip() if telefone else None,
-        "email": email.strip() if email else None,
-        "endereco": endereco.strip() if endereco else None,
-        "ativo": ativo
-    }
-    
 cliente_selecionado = st.session_state.get("cliente_edicao")
+cliente = None
+modo_formulario = ModoFormulario.CADASTRAR
 
-modo_formulario = ModoFormulario.EDITAR if cliente_selecionado else ModoFormulario.CADASTRAR
+def iniciar_novo_cliente():
+    cliente = Cliente()
+    cliente.nome = ""
+    cliente.tipo = TipoCliente.PF.name
+    cliente.documento = ""
+    cliente.telefone = ""
+    cliente.email = ""
+    cliente.endereco = ""
+    cliente.ativo = True
+    
+    return cliente
+
+def iniciar_edicao_cliente():
+    cliente = Cliente()
+    cliente.id = cliente_selecionado["id"]
+    cliente.nome = cliente_selecionado["nome"]
+    cliente.tipo = cliente_selecionado["tipo"]
+    cliente.documento = cliente_selecionado["documento"]
+    cliente.telefone = cliente_selecionado["telefone"]
+    cliente.email = cliente_selecionado["email"]
+    cliente.endereco = cliente_selecionado["endereco"]
+    cliente.ativo = cliente_selecionado["ativo"]
+    
+    return cliente
+
+if(cliente_selecionado):
+    modo_formulario = ModoFormulario.EDITAR
+    cliente = iniciar_edicao_cliente()
+    
+else:
+    modo_formulario = ModoFormulario.CADASTRAR
+    cliente = iniciar_novo_cliente()
+    
 st.title("Clientes")
 
 st.subheader("Formulário Cliente")
@@ -36,31 +59,26 @@ if modo_formulario == ModoFormulario.EDITAR:
 with st.form("cliente_form", clear_on_submit=True):
     mensagens.exibir_mensagem("formulario")
     
-    nome = st.text_input("Nome / razão social *", value= cliente_selecionado["nome"] if cliente_selecionado else "")
+    cliente.nome = st.text_input("Nome / razão social *", value= cliente.nome)
     a,b = st.columns(2)
     
     tipos = [tipo.name for tipo in TipoCliente]
-    tipo = a.selectbox("Tipo", tipos, index=tipos.index(cliente_selecionado["tipo"]) if cliente_selecionado else 0)
+    cliente.tipo = a.selectbox("Tipo", tipos, index=tipos.index(cliente.tipo))
     
-    documento = b.text_input("CNPJ / CPF", value=cliente_selecionado["documento"] if cliente_selecionado else "")
+    cliente.documento = b.text_input("CNPJ / CPF", value=cliente.documento)
     
     a,b = st.columns(2)
-    telefone = a.text_input("Telefone", value=cliente_selecionado["telefone"] if cliente_selecionado else "")
-    email = b.text_input("E-mail", value=cliente_selecionado["email"] if cliente_selecionado else "")
+    cliente.telefone = a.text_input("Telefone", value=cliente.telefone)
+    cliente.email = b.text_input("E-mail", value=cliente.email)
     
-    endereco = st.text_input("Endereço", value=cliente_selecionado["endereco"] if cliente_selecionado else "")
+    cliente.endereco = st.text_input("Endereço", value=cliente.endereco)
     
-    ativo = True
     if modo_formulario == ModoFormulario.EDITAR:
-        ativo = cliente_selecionado["ativo"]
-        ativo = st.selectbox("Ativo", options=[True, False])
+        cliente.ativo = st.selectbox("Ativo", options=[True, False])
         
     if st.form_submit_button(modo_formulario.value+" cliente"):
         try:
-            dados = obter_dados_formulario(nome, tipo, documento, telefone, email, endereco, ativo)
-            cliente_id = cliente_selecionado["id"] if cliente_selecionado else None
-            
-            cliente_service.salvar_cliente(dados, cliente_id)
+            cliente_service.salvar_cliente(cliente)
             
             if(modo_formulario == ModoFormulario.EDITAR):
                 mensagens.definir_mensagem("sucesso", "formulario", "Cliente Editado com sucesso")

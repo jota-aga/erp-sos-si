@@ -1,17 +1,16 @@
 from repositories import categoria_repository
-
+from entities.categoria import Categoria
 def salvar_categoria(
-    dados: dict,
-    categoria_id: int | None = None,
+    categoria: Categoria,
 ):
-    validar_dados(dados)
-    validar_nome_repetido(categoria_id, dados["nome"])
+    validar_dados(categoria)
+    validar_nome_repetido(categoria)
     
     
-    if(categoria_id):
-        categoria_repository.atualizar(categoria_id, **dados)
+    if(categoria.id):
+        categoria_repository.atualizar(categoria.id, categoria.nome.strip(), categoria.descricao.strip(), categoria.ativo)
     else:
-        categoria_repository.inserir(**dados)
+        categoria_repository.inserir(categoria.nome.strip(), categoria.descricao.strip(), categoria.ativo)
         
 def listar_categorias():
     return categoria_repository.listar()
@@ -27,12 +26,11 @@ def deletar_categoria(categoria_id):
     except Exception as e:
         raise ValueError("Categoria não existe ou ela está sendo referenciada em outra tabela")
             
-def validar_dados(dados:dict):
-    if (dados["nome"] == None or not dados["nome"].strip()):
+def validar_dados(categoria):
+    if (categoria.nome == None or not categoria.nome.strip()):
             raise ValueError("Nome é obrigatório.")
         
-def validar_nome_repetido(id, nome):
-    if(nome):
-        categoria_repetida = categoria_repository.obter_por_nome(nome)
-        if(categoria_repetida and categoria_repetida["id"] != id):
-            raise ValueError("Categoria com esse nome já existe")
+def validar_nome_repetido(categoria):
+    categoria_repetida = categoria_repository.obter_por_nome(categoria.nome.strip())
+    if(categoria_repetida and categoria_repetida["id"] != categoria.id):
+        raise ValueError("Categoria com esse nome já existe")

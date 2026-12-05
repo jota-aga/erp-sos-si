@@ -5,19 +5,32 @@ from enums.modo_formulario import ModoFormulario
 from services import  categoria_service
 from utils import mensagens
 import traceback
+from entities.categoria import Categoria
+
+categoria = None
+categoria_selecionada = st.session_state.get("categoria_edicao")
+modo_formulario = ModoFormulario.CADASTRAR
+
+def iniciar_nova_categoria():
+    categoria = Categoria()
+    categoria.nome = ""
+    categoria.descricao = ""
+    categoria.ativo = True
+    
+    return categoria
+    
+def iniciar_edicao_categoria():
+    categoria = Categoria()
+    categoria.id = categoria_selecionada["id"]
+    categoria.nome = categoria_selecionada["nome"]
+    categoria.descricao = categoria_selecionada["descricao"]
+    categoria.ativo = categoria_selecionada["ativo"]
+    
+    return categoria
 
 st.set_page_config(page_title="Cadastros | Distribuidora ERP", layout="wide")
 
 auth.exibir_autenticacao()
-
-def obter_dados_formulario(
-    nome, descricao, ativo=None
-):
-    return {
-        "nome": nome.strip() if nome else None,
-        "descricao": descricao.strip() if descricao else None,
-        "ativo": ativo
-    }
 
 st.title("Categorias")
 
@@ -27,9 +40,13 @@ if st.button("Nova Categorias"):
     st.session_state["categoria_edicao"] = None
     st.rerun()
     
-categoria_selecionada = st.session_state.get("categoria_edicao")
-
-modo_formulario = ModoFormulario.CADASTRAR if categoria_selecionada is None else ModoFormulario.EDITAR
+if(categoria_selecionada):
+    modo_formulario = ModoFormulario.EDITAR
+    categoria = iniciar_edicao_categoria()
+    
+else:
+    modo_formulario = ModoFormulario.CADASTRAR 
+    categoria = iniciar_nova_categoria() 
 
 categorias = categoria_service.listar_categorias()
 
@@ -39,33 +56,28 @@ with st.form("categoria_form", clear_on_submit=True):
 
     a, b = st.columns(2)
 
-    nome = a.text_input(
+    categoria.nome = a.text_input(
         "Nome da categoria *",
-        value=categoria_selecionada["nome"] if categoria_selecionada else ""
+        value=categoria.nome
     )
     
-    ativo = True
     if(modo_formulario == ModoFormulario.EDITAR):
-        ativo_atual = categoria_selecionada["ativo"]
         opcoes_ativo = [True, False]
-        ativo = b.selectbox("Ativo",
+        categoria.ativo = b.selectbox("Ativo",
                     options=opcoes_ativo,
-                    index= opcoes_ativo.index(ativo_atual))
+                    index= opcoes_ativo.index(categoria.ativo))
         
-    descricao = a.text_area(
+    categoria.descricao = a.text_area(
         "Descrição da categoria",
-        value=categoria_selecionada["descricao"] if categoria_selecionada else ""
+        value=categoria.descricao
     )
 
     
     ok = st.form_submit_button(modo_formulario.value + " categoria")
     
     if ok:
-        try:
-            dados = obter_dados_formulario(nome, descricao, ativo)
-            categoria_id = categoria_selecionada["id"] if categoria_selecionada else None
-            
-            categoria_service.salvar_categoria(dados, categoria_id)
+        try:            
+            categoria_service.salvar_categoria(categoria)
             
             if modo_formulario == ModoFormulario.CADASTRAR:
                 mensagens.definir_mensagem("sucesso", "formulario", "Categoria cadastrada com sucesso!")
