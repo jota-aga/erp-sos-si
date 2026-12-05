@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import date, timedelta
 from db.connection import transaction
-from repositories import estoque_saldo_repository, estoque_movimentacao_repository, fornecedor_repository, compra_repository,compra_item_repository, produto_repository, financeiro_repository, conta_financeira_repository
+from repositories import estoque_saldo_repository, estoque_movimentacao_repository, fornecedor_repository, compra_repository,compra_item_repository, produto_repository, conta_financeira_repository
 from enums.tipo_movimentacao_estoque import TipoMovimentacaoNoEstoque 
 from enums.status_conta_financeira import StatusDaContaFinanceira 
 from enums.movimentacao_status import MovimentacaoStatus  

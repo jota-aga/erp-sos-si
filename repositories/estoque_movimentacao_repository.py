@@ -1,4 +1,4 @@
-from base_repository import fetch_all, execute
+from repositories.base_repository import execute, fetch_all
 
 def listar_movimentacoes(limite=200, conn=None):
     return fetch_all("""SELECT m.id, m.ocorrido_em, p.nome AS produto, m.tipo, m.quantidade, m.saldo_apos,

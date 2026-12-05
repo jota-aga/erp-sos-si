@@ -1,4 +1,4 @@
-from base_repository import execute, fetch_all
+from repositories.base_repository import execute, fetch_all
 
 def inserir_item(venda_id, produto_id, quantidade, preco, custo, conn=None):
     return execute("""INSERT INTO venda_itens(venda_id,produto_id,quantidade,preco_unitario,custo_unitario_snapshot)

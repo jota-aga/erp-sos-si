@@ -1,4 +1,4 @@
-from base_repository import fetch_all, fetch_one, execute
+from repositories.base_repository import fetch_all, fetch_one, execute
 
 def listar_contas(tipo=None, conn=None):
     sql = "SELECT id,tipo,origem,descricao,contraparte,valor_original,valor_pago,(valor_original-valor_pago) AS saldo,vencimento,status,criado_em FROM contas_financeiras"
