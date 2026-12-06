@@ -3,18 +3,15 @@ from repositories import produto_repository
 from enums.modo_formulario import ModoFormulario
 
 
-def salvar_produto(
-    dados: dict,
-    produto_id: int | None = None,
-):
-    validar_produto(dados)
-    validar_sku_repetido(produto_id, dados["sku"])
+def salvar_produto(produto):
+    validar_produto(produto)
+    validar_sku_repetido(produto)
 
-    if produto_id == None:
-        produto_repository.inserir(**dados)
+    if produto.id == None:
+        produto_repository.inserir(produto.sku.strip(), produto.nome.strip(), produto.categoria_id, produto.unidade, produto.volume_ml,produto.custo_referencia,produto.preco_venda, produto.estoque_minimo, produto.ativo)
 
     else:
-        produto_repository.atualizar(produto_id, **dados)
+        produto_repository.atualizar(produto.id, produto.sku.strip(), produto.nome.strip(), produto.categoria_id, produto.unidade, produto.volume_ml,produto.custo_referencia,produto.preco_venda, produto.estoque_minimo, produto.ativo)
 
 def deletar_produto(produto_id):
     if produto_id == None:
@@ -30,18 +27,27 @@ def listar_produtos():
 def listar_produtos_ativos():
     return produto_repository.listar_ativos()
 
-def validar_produto(dados: dict):
-    if (dados["sku"] == None or not dados["sku"].strip()):
+def validar_produto(produto):
+    if (produto.sku == None or not produto.sku.strip()):
         raise ValueError("SKU é obrigatório.")
 
-    if (dados["nome"] == None or not dados["nome"].strip()):
+    if (produto.nome == None or not produto.nome.strip()):
         raise ValueError("Nome é obrigatório.")
 
-    if dados["preco_venda"] <= 0:
+    if produto.preco_venda <= 0:
         raise ValueError("Preço de venda deve ser maior que zero.")
     
-def validar_sku_repetido(id, sku):
-    produto_repetido = produto_repository.obter_por_sku(sku)
+    if produto.volume_ml <= 0:
+            raise ValueError("Volume deve ser maior que zero.")
     
-    if(produto_repetido and produto_repetido["id"] != id):
+    if produto.custo_referencia <= 0:
+                raise ValueError("Custo referência deve ser maior que zero.")
+            
+    if produto.estoque_minimo <= 0:
+                    raise ValueError("Estoque mínimo deve ser maior que zero.")
+    
+def validar_sku_repetido(produto):
+    produto_repetido = produto_repository.obter_por_sku(produto.sku.strip())
+    
+    if(produto_repetido and produto_repetido["id"] != produto.id):
         raise ValueError("Já existe produto cadastrado com esse SKU")

@@ -3,22 +3,38 @@ import pandas as pd
 from utils import auth, mensagens
 from enums.modo_formulario import ModoFormulario
 from services import fornecedor_service
+from entities.fornecedor import Fornecedor
 
 auth.exibir_autenticacao()
 
-def obter_dados_formulario(razao_social, nome_fantasia, documento, telefone, email, ativo):
-    return {
-        "razao_social": razao_social.strip(),
-        "nome_fantasia": nome_fantasia.strip() if nome_fantasia else None,
-        "documento": documento.strip() if documento else None,
-        "telefone": telefone.strip() if telefone else None,
-        "email": email.strip() if email else None,
-        "ativo": ativo
-    }
-
+modo_formulario = ModoFormulario.CADASTRAR
+fornecedor = None
 fornecedor_selecionado = st.session_state.get("fornecedor_edicao")
 
-modo_formulario = ModoFormulario.CADASTRAR if fornecedor_selecionado is None else ModoFormulario.EDITAR
+def iniciar_novo_fornecedor():
+    fornecedor = Fornecedor()
+    fornecedor.ativo = True
+    
+    return fornecedor
+
+def iniciar_edicao_fornecedor():
+    fornecedor = Fornecedor()
+    fornecedor.id = fornecedor_selecionado["id"]
+    fornecedor.razao_social = fornecedor_selecionado["razao_social"]
+    fornecedor.nome_fantasia = fornecedor_selecionado["nome_fantasia"]
+    fornecedor.documento = fornecedor_selecionado["documento"]
+    fornecedor.telefone = fornecedor_selecionado["telefone"]
+    fornecedor.email = fornecedor_selecionado["email"]
+    fornecedor.ativo = fornecedor_selecionado["ativo"]
+    
+    return fornecedor
+
+if fornecedor_selecionado:
+    modo_formulario = ModoFormulario.EDITAR
+    fornecedor = iniciar_edicao_fornecedor()
+else:
+    modo_formulario = ModoFormulario.CADASTRAR
+    fornecedor = iniciar_novo_fornecedor()
     
 fornecedores = fornecedor_service.listar_fornecedores()
 
@@ -35,35 +51,30 @@ if(modo_formulario == ModoFormulario.EDITAR):
 with st.form("fornecedor_form", clear_on_submit=True):
     mensagens.exibir_mensagem("formulario")
     
-    razao_social = st.text_input("Razão social *", 
-                          value= fornecedor_selecionado["razao_social"] if fornecedor_selecionado else "")
+    fornecedor.razao_social = st.text_input("Razão social *", 
+                          value= fornecedor.razao_social)
     
-    nome_fantasia = st.text_input("Nome fantasia", 
-                          value= fornecedor_selecionado["nome_fantasia"] if fornecedor_selecionado else "")
+    fornecedor.nome_fantasia = st.text_input("Nome fantasia", 
+                          value= fornecedor.nome_fantasia)
     
     a,b = st.columns(2); 
     
-    documento = a.text_input("CNPJ", 
-                          value= fornecedor_selecionado["documento"] if fornecedor_selecionado else "")
+    fornecedor.documento = a.text_input("CNPJ", 
+                          value= fornecedor.documento)
     
-    telefone = b.text_input("Telefone", 
-                          value= fornecedor_selecionado["telefone"] if fornecedor_selecionado else "")
+    fornecedor.telefone = b.text_input("Telefone", 
+                          value= fornecedor.telefone)
     
     
-    email = st.text_input("E-mail", 
-                          value= fornecedor_selecionado["email"] if fornecedor_selecionado else "")
+    fornecedor.email = st.text_input("E-mail", 
+                          value= fornecedor.email)
     
-    ativo = True
     if(modo_formulario == ModoFormulario.EDITAR):
-        ativo = fornecedor_selecionado["ativo"]
-        ativo = st.selectbox("Ativo", [True, False])
+        fornecedor.ativo = st.selectbox("Ativo", [True, False])
     
     if st.form_submit_button(modo_formulario.value + " fornecedor"):
         try:
-            dados = obter_dados_formulario(razao_social, nome_fantasia, documento, telefone, email, ativo)
-            fornecedor_id = fornecedor_selecionado["id"] if fornecedor_selecionado else None
-            
-            fornecedor_service.salvar_fornecedor(dados, fornecedor_id)
+            fornecedor_service.salvar_fornecedor(fornecedor)
             
             if modo_formulario == ModoFormulario.CADASTRAR:
                 mensagens.definir_mensagem("sucesso", "formulario", "Fornecedor cadastrado com sucesso!")

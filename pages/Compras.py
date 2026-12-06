@@ -6,11 +6,10 @@ from enums.movimentacao_status import MovimentacaoStatus
 from services import compra_service, fornecedor_service, produto_service
 from utils import mensagens
 
-st.set_page_config(page_title="Compras | Distribuidora ERP", layout="wide")
-
 auth.exibir_autenticacao()
-    
 usuario = auth.get_usuario()
+
+st.set_page_config(page_title="Compras | Distribuidora ERP", layout="wide")
 
 st.title("Compras")
 st.subheader("Formulário Compra")

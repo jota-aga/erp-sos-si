@@ -1,13 +1,13 @@
 from repositories.base_repository import fetch_all, fetch_one, execute
 
 def listar(conn=None):
-    return fetch_all(f"""SELECT p.id, p.sku, p.nome, c.nome AS categoria, p.unidade, p.volume_ml,
+    return fetch_all(f"""SELECT p.id, p.sku, p.nome, c.nome AS categoria,p.categoria_id, p.unidade, p.volume_ml,
         p.custo_referencia, p.preco_venda, p.estoque_minimo, p.ativo, COALESCE(e.quantidade, 0) AS estoque
         FROM produtos p LEFT JOIN categorias c ON c.id=p.categoria_id
         LEFT JOIN estoque_saldos e ON e.produto_id=p.id ORDER BY p.nome""", conn)
 
 def listar_ativos(conn=None):
-    return fetch_all(f"""SELECT p.id, p.sku, p.nome, c.nome AS categoria, p.unidade, p.volume_ml,
+    return fetch_all(f"""SELECT p.id, p.sku, p.nome, c.nome AS categoria, p.categoria_id, p.unidade, p.volume_ml,
             p.custo_referencia, p.preco_venda, p.estoque_minimo, p.ativo, COALESCE(e.quantidade, 0) AS estoque
             FROM produtos p LEFT JOIN categorias c ON c.id=p.categoria_id
             LEFT JOIN estoque_saldos e ON e.produto_id=p.id WHERE p.ativo = True ORDER BY p.nome""", conn)

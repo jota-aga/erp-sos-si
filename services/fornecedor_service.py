@@ -1,17 +1,14 @@
 from repositories import fornecedor_repository
             
-def salvar_fornecedor(
-    dados: dict,
-    fornecedor_id: int | None = None,
-):
+def salvar_fornecedor(fornecedor):
                 
-    validar_dados(dados)
-    validar_documento_repetido(fornecedor_id, dados["documento"])
+    validar_dados(fornecedor)
+    validar_documento_repetido(fornecedor)
     
-    if(fornecedor_id):
-        fornecedor_repository.atualizar(fornecedor_id, **dados)
+    if(fornecedor.id):
+        fornecedor_repository.atualizar(fornecedor.id, fornecedor.razao_social.strip(), fornecedor.nome_fantasia.strip(), fornecedor.documento.strip(), fornecedor.telefone.strip(), fornecedor.email.strip(), fornecedor.ativo)
     else:
-        fornecedor_repository.inserir(**dados)
+        fornecedor_repository.inserir(fornecedor.razao_social.strip(), fornecedor.nome_fantasia.strip(), fornecedor.documento.strip(), fornecedor.telefone.strip(), fornecedor.email.strip(), fornecedor.ativo)
         
     
 def listar_fornecedores():
@@ -28,13 +25,13 @@ def deletar_fornecedor(fornecedor_id):
     except Exception as e:
         raise ValueError("Fornecedor não existe ou ele está sendo referenciado em outra tabela")
             
-def validar_dados(dados:dict):
-    if not dados["razao_social"].strip():
+def validar_dados(fornecedor):
+    if not fornecedor.razao_social.strip():
             raise ValueError("Razão Social é obrigatório.")
         
-def validar_documento_repetido(id, documento=None):
-    if(documento):
-        fonecedor_repetido = fornecedor_repository.obter_por_documento(documento)
-        if(fonecedor_repetido and id != fonecedor_repetido["id"]):
+def validar_documento_repetido(fornecedor):
+    if(fornecedor.documento):
+        fonecedor_repetido = fornecedor_repository.obter_por_documento(fornecedor.documento.strip())
+        if(fonecedor_repetido and fornecedor.id != fonecedor_repetido["id"]):
             raise ValueError("Fornecedor com esse documento já existe")
         
