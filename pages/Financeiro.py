@@ -10,7 +10,21 @@ from enums.origem_conta_financeira import OrigemContaFinanceira
 from enums.forma_pagamento import FormaPagamento
 from utils import mensagens
 from datetime import date, timedelta
-import traceback
+from entities.conta_financeira import ContaFinanceira
+
+conta = None
+tipos_conta = [TipoContaFinanceira.PAGAR.name, TipoContaFinanceira.RECEBER.name]
+
+def iniciar_nova_conta_manual():
+    conta = ContaFinanceira()
+    conta.tipo_conta = TipoContaFinanceira.PAGAR.name
+    conta.descricao = ""
+    conta.vencimento = date.today() + timedelta(days=30)
+    conta.valor_original = 1
+    conta.valor_pago = 0
+    conta.contraparte = ""
+    
+    return conta
 
 st.set_page_config(page_title="Financeiro | Distribuidora ERP", layout="wide")
 
@@ -22,16 +36,17 @@ st.title("Financeiro")
 mensagens.exibir_mensagem("formulario_conta")
 
 with st.expander("Cadastrar conta manual", expanded=False):
-     with st.form("conta_manual"):
-        tipo = st.selectbox("Tipo de Conta", [TipoContaFinanceira.PAGAR.name, TipoContaFinanceira.RECEBER.name])
-        descricao = st.text_input("Descrição")
-        vencimento = st.date_input("Vencimento da conta a pagar", value=date.today()+timedelta(days=30))
-        valor_original = st.number_input("Valor a ser pago", 1)
-        valor_pago = st.number_input("Valor já pago", 0)
-        contraparte = st.text_input("Contraparte")
+    conta = iniciar_nova_conta_manual()
+    with st.form("conta_manual"):
+        conta.tipo_conta = st.selectbox("Tipo de Conta", tipos_conta, index= tipos_conta.index(conta.tipo_conta))
+        conta.descricao = st.text_input("Descrição", value=conta.descricao)
+        conta.vencimento = st.date_input("Vencimento da conta a pagar",  value=conta.vencimento)
+        conta.valor_original = st.number_input("Valor a ser pago", 1, value=conta.valor_original)
+        conta.valor_pago = st.number_input("Valor já pago", 0, value=conta.valor_pago)
+        conta.contraparte = st.text_input("Contraparte", value=conta.contraparte)
         if st.form_submit_button("Registrar Conta"):
             try:
-                financeiro_service.registrar_conta_manual(tipo, descricao, vencimento, valor_original, valor_pago, contraparte)
+                financeiro_service.registrar_conta_manual(conta)
                 mensagens.definir_mensagem("sucesso", "formulario_conta", "Conta Registrada")
                         
             except Exception as e:

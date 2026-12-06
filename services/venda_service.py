@@ -1,7 +1,5 @@
-
 from decimal import Decimal, InvalidOperation
 from datetime import date, timedelta
-
 from db.connection import transaction
 from repositories import (
     cliente_repository,
@@ -18,38 +16,22 @@ from enums.status_conta_financeira import StatusDaContaFinanceira
 from enums.movimentacao_status import MovimentacaoStatus
 
 
-def preparar_itens(itens):
+def validar_itens(itens):
     if not itens:
         raise ValueError("Adicione ao menos um item à venda.")
 
-    itens_preparados = []
-
     for item in itens:
-        try:
-            produto_id = int(item["produto_id"])
-            quantidade = Decimal(str(item["quantidade"]))
-            preco_unitario = Decimal(str(item["preco_unitario"]))
-        except (KeyError, TypeError, ValueError, InvalidOperation):
-            raise ValueError("Dados inválidos nos itens da venda.")
-
-        if not quantidade.is_finite() or quantidade <= 0:
+        if not item.quantidade.is_finite() or item.quantidade <= 0:
             raise ValueError("A quantidade deve ser positiva.")
 
-        if not preco_unitario.is_finite() or preco_unitario < 0:
+        if not item.preco_unitario.is_finite() or item.preco_unitario < 0:
             raise ValueError("O preço unitário não pode ser negativo.")
 
-        itens_preparados.append({
-            "produto_id": produto_id,
-            "quantidade": quantidade,
-            "preco_unitario": preco_unitario
-        })
-
-    return itens_preparados
-
+    return itens
 
 def _calcular_total_preparado(itens):
     total = sum(
-        item["quantidade"] * item["preco_unitario"]
+        item.quantidade * item.preco_unitario
         for item in itens
     ).quantize(Decimal("0.01"))
 
@@ -59,20 +41,15 @@ def _calcular_total_preparado(itens):
     return total
 
 
-def calcular_total(itens):
-    itens_preparados = preparar_itens(itens)
-    return _calcular_total_preparado(itens_preparados)
-
-
 def agrupar_quantidades(itens):
     quantidades = {}
 
     for item in itens:
-        produto_id = item["produto_id"]
+        produto_id = item.produto_id
 
         quantidades[produto_id] = (
             quantidades.get(produto_id, Decimal("0"))
-            + item["quantidade"]
+            + item.quantidade
         )
 
     return quantidades
@@ -100,9 +77,9 @@ def validar_estoque(itens, conn):
 
 
 def registrar_item_venda(venda_id, item, usuario_email, conn):
-    produto_id = item["produto_id"]
-    quantidade = item["quantidade"]
-    preco = item["preco_unitario"]
+    produto_id = item.produto_id
+    quantidade = item.quantidade
+    preco = item.preco_unitario
 
     custo = produto_repository.obter_custo_referencia(
         str(produto_id)
@@ -136,38 +113,32 @@ def registrar_item_venda(venda_id, item, usuario_email, conn):
     )
 
 
-def registrar_venda(
-    cliente_id,
-    itens,
-    observacao=None,
-    usuario_email=None,
-    vencimento=None
-):
-    itens_preparados = preparar_itens(itens)
-    total = _calcular_total_preparado(itens_preparados)
+def registrar_venda(venda,itens,vencimento=None):
+    validar_itens(itens)
+    total = _calcular_total_preparado(itens)
 
     vencimento = vencimento or date.today() + timedelta(days=7)
 
     with transaction() as conn:
 
-        if not cliente_repository.obter_ativo(cliente_id, conn):
+        if not cliente_repository.obter_ativo(venda.cliente_id, conn):
             raise ValueError("Cliente não encontrado ou inativo.")
 
-        validar_estoque(itens_preparados, conn)
+        validar_estoque(itens, conn)
 
         venda_id = venda_repository.inserir(
-            cliente_id,
-            observacao or None,
+            venda.cliente_id,
+            venda.observacao,
             total,
-            usuario_email,
+            venda.criado_por,
             conn
         )
 
-        for item in itens_preparados:
+        for item in itens:
             registrar_item_venda(
                 venda_id,
                 item,
-                usuario_email,
+                venda.criado_por,
                 conn
             )
 
@@ -176,7 +147,7 @@ def registrar_venda(
             f"Venda #{venda_id}",
             total,
             vencimento,
-            cliente_id,
+            venda.cliente_id,
             conn
         )
 

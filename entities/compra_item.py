@@ -2,9 +2,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 @dataclass
 class CompraItem:
-    id: int
-    compra_id: int
-    venda_id: int
-    quantidade: int
-    custo_unitario: Decimal
-    subtotal: Decimal
+    id: int = None
+    compra_id: int = None
+    produto_id: int = None
+    quantidade: int = None
+    custo_unitario: Decimal = None
+    subtotal: Decimal = None

@@ -6,10 +6,23 @@ from services import venda_service
 from enums.movimentacao_status import MovimentacaoStatus
 from services import cliente_service, produto_service, venda_service
 from utils import mensagens
-import traceback
-st.set_page_config(page_title="Vendas | Distribuidora ERP", layout="wide")
+from entities.venda import Venda
+from entities.venda_item import VendaItem
+from decimal import Decimal
+
+def iniciar_venda_do_formulario():
+    venda = Venda()
+    venda.cliente_id = cliente["id"]
+    venda.observacao = observacao
+    venda.criado_por = usuario.get("email")
+    
+    return venda
+
 auth.exibir_autenticacao()
 usuario = auth.get_usuario()
+
+st.set_page_config(page_title="Vendas | Distribuidora ERP", layout="wide")
+
 st.title("Vendas")
 st.subheader("Formulário Venda")
 try:    
@@ -29,15 +42,22 @@ try:
             itens=[]
             for i in range(1,6):
                 with st.expander(f"Item {i}", expanded=(i==1)):
-                    p=st.selectbox("Produto", produtos, format_func=lambda x:f"{x['sku']} — {x['nome']} (estoque: {x['estoque']})", key=f"vp_{i}")
+                    produto=st.selectbox("Produto", produtos, format_func=lambda x:f"{x['sku']} — {x['nome']} (estoque: {x['estoque']})", key=f"vp_{i}")
                     a,b=st.columns(2)
-                    q=a.number_input("Quantidade", min_value=0.0, step=1.0, key=f"vq_{i}")
-                    preco=b.number_input("Preço unitário (R$)", min_value=0.0, value=float(p['preco_venda']), step=0.5, key=f"vpr_{i}")
-                    if q>0: itens.append({"produto_id":p['id'],"quantidade":q,"preco_unitario":preco})
+                    quantidade=a.number_input("Quantidade", min_value=0.0, step=1.0, key=f"vq_{i}")
+                    preco_unitario=b.number_input("Preço unitário (R$)", min_value=0.0, value=float(produto['preco_venda']), step=0.5, key=f"vpr_{i}")
+                    if quantidade>0:
+                        venda_item = VendaItem()
+                        venda_item.produto_id = produto["id"]
+                        venda_item.quantidade = Decimal(str(quantidade))
+                        venda_item.preco_unitario = Decimal(str(preco_unitario))
+                        
+                        itens.append(venda_item)
             confirmar=st.form_submit_button("Confirmar venda")
             if confirmar:
                 try:
-                    venda_id=venda_service.registrar_venda(cliente['id'], itens, observacao,usuario.get('email'), vencimento)
+                    venda = iniciar_venda_do_formulario()
+                    venda_id=venda_service.registrar_venda(venda, itens, vencimento)
                     mensagens.definir_mensagem("sucesso", "formulario", f"Venda #{venda_id} registrada. Estoque e financeiro atualizados.")
                 except Exception as e: 
                     mensagens.definir_mensagem("erro", "formulario", str(e))

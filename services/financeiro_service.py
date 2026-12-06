@@ -41,8 +41,8 @@ def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None
             novo_status = StatusDaContaFinanceira.PAGA.name if novo_pago == Decimal(str(valor_original)) else StatusDaContaFinanceira.PARCIAL.name
             conta_financeira_repository.atualizar_liquidacao(conta_id, novo_pago, novo_status, conn)
 
-def registrar_conta_manual(tipo_conta, descricao, vencimento, valor_original, valor_pago,contraparte):
-    conta_financeira_repository.inserir_conta_manual(tipo_conta, descricao, contraparte, valor_original, valor_pago, vencimento)
+def registrar_conta_manual(conta):
+    conta_financeira_repository.inserir_conta_manual(conta.tipo_conta, conta.descricao, conta.contraparte, conta.valor_original, conta.valor_pago, conta.vencimento)
     
 def cancelar_conta_manual(conta_id):
     conta = conta_financeira_repository.obter_por_conta_id(conta_id)

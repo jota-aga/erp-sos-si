@@ -6,40 +6,21 @@ from enums.tipo_movimentacao_estoque import TipoMovimentacaoNoEstoque
 from enums.status_conta_financeira import StatusDaContaFinanceira 
 from enums.movimentacao_status import MovimentacaoStatus  
 
-def preparar_itens(itens):
+def validar_itens(itens):
     if not itens:
         raise ValueError("Adicione ao menos um item à compra.")
 
-    itens_preparados = []
-
     for item in itens:
-        try:
-            produto_id = item["produto_id"]
-            quantidade = Decimal(str(item["quantidade"]))
-            custo_unitario = Decimal(str(item["custo_unitario"]))
-        except Exception as e:
-            raise ValueError("Dados inválidos nos itens da compra.")
-
-        if not quantidade.is_finite() or quantidade <= 0:
+        if not item.quantidade.is_finite() or item.quantidade <= 0:
             raise ValueError("A quantidade deve ser positiva.")
 
-        if not custo_unitario.is_finite() or custo_unitario < 0:
+        if not item.custo_unitario.is_finite() or item.custo_unitario < 0:
             raise ValueError("O custo unitário não pode ser negativo.")
 
-        itens_preparados.append({
-            "produto_id": produto_id,
-            "quantidade": quantidade,
-            "custo_unitario": custo_unitario
-        })
-
-    return itens_preparados
-
 def calcular_total(itens):
-    itens_preparados = preparar_itens(itens)
-
     total = sum(
-        item["quantidade"] * item["custo_unitario"]
-        for item in itens_preparados
+        item.quantidade * item.custo_unitario
+        for item in itens
     ).quantize(Decimal("0.01"))
 
     if total <= 0:
@@ -48,9 +29,9 @@ def calcular_total(itens):
     return total
 
 def registrar_item_compra(compra_id, item, usuario_email, conn):
-    produto_id = item["produto_id"]
-    quantidade = item["quantidade"]
-    custo = item["custo_unitario"]
+    produto_id = item.produto_id
+    quantidade = item.quantidade
+    custo = item.custo_unitario
 
     if not produto_repository.obter_ativo(produto_id, conn):
         raise ValueError(f"Produto {produto_id} não encontrado ou inativo.")
@@ -78,36 +59,30 @@ def registrar_item_compra(compra_id, item, usuario_email, conn):
     produto_repository.atualizar_custo(custo, produto_id, conn)
 
 
-def registrar_compra(
-    fornecedor_id,
-    itens,
-    documento=None,
-    observacao=None,
-    usuario_email=None,
-    vencimento=None
+def registrar_compra(compra, itens,vencimento=None
 ):
-    itens_preparados = preparar_itens(itens)
-    total = calcular_total(itens_preparados)
+    validar_itens(itens)
+    total = calcular_total(itens)
 
     vencimento = vencimento or date.today() + timedelta(days=30)
 
     with transaction() as conn:
 
-        if not fornecedor_repository.obter_ativo(fornecedor_id, conn):
+        if not fornecedor_repository.obter_ativo(compra.fornecedor_id, conn):
             raise ValueError("Fornecedor não encontrado ou inativo.")
 
         compra_id = compra_repository.inserir(
-            fornecedor_id,
-            documento,
-            observacao,
+            compra.fornecedor_id,
+            compra.numero_documento,
+            compra.observacao,
             total,
-            usuario_email,
+            compra.criado_por,
             conn
         )
 
-        for item in itens_preparados:
+        for item in itens:
             registrar_item_compra(
-                compra_id, item, usuario_email, conn
+                compra_id, item, compra.criado_por, conn
             )
 
         conta_financeira_repository.criar_conta_compra(
@@ -115,7 +90,7 @@ def registrar_compra(
             f"Compra #{compra_id}",
             total,
             vencimento,
-            fornecedor_id,
+            compra.fornecedor_id,
             conn
         )
 
