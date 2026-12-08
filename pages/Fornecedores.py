@@ -72,7 +72,7 @@ with st.form("fornecedor_form", clear_on_submit=True):
     if(modo_formulario == ModoFormulario.EDITAR):
         fornecedor.ativo = st.selectbox("Ativo", [True, False])
     
-    if st.form_submit_button(modo_formulario.value + " fornecedor"):
+    if st.form_submit_button(modo_formulario.value + " Fornecedor"):
         try:
             fornecedor_service.salvar_fornecedor(fornecedor)
             
@@ -86,7 +86,7 @@ with st.form("fornecedor_form", clear_on_submit=True):
             st.rerun()
                 
         except Exception as e:
-            mensagens.definir_mensagem("erro", "formulario", "Não foi possível executar a ação: "+ str(e))
+            mensagens.definir_mensagem("erro", "formulario", f"Não foi possível {modo_formulario.value.lower()} o fornecedor: {str(e)}")
             st.rerun()
         
 mensagens.exibir_mensagem("tabela")

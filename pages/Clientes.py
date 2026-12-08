@@ -89,7 +89,7 @@ with st.form("cliente_form", clear_on_submit=True):
             st.rerun()
             
         except Exception as e: 
-            mensagens.definir_mensagem("erro", "formulario", str(e))
+            mensagens.definir_mensagem("erro", "formulario", f"Não foi possível {modo_formulario.value.lower()} o cliente: {str(e)}")
             print(traceback.print_exc())
             st.rerun()
             

@@ -58,9 +58,11 @@ st.title("Produtos")
 
 st.subheader("Formulário Produto")
 
-if st.button("Novo Produto"):
-    st.session_state["produto_edicao"] = None
-    st.rerun()
+if modo_formulario == ModoFormulario.EDITAR:
+    btn_novo_produto = st.button("Novo Produto")
+    if btn_novo_produto:
+        st.session_state["produto_edicao"] = None
+        st.rerun()
 
 with st.form("produto_form", clear_on_submit=True):
     mensagens.exibir_mensagem("formulario")
@@ -130,7 +132,7 @@ with st.form("produto_form", clear_on_submit=True):
                     options=opcoes_ativo)
 
     
-    ok = st.form_submit_button(modo_formulario.value + " produto")
+    ok = st.form_submit_button(modo_formulario.value + " Produto")
     
     if ok:
         try:
@@ -149,7 +151,7 @@ with st.form("produto_form", clear_on_submit=True):
             
         except Exception as e: 
             traceback.print_exc()
-            mensagens.definir_mensagem("erro", "formulario", str(e))
+            mensagens.definir_mensagem("erro", "formulario", f"Não foi possível {modo_formulario.value.lower()} o produto: {str(e)}")
             st.rerun()
 
 mensagens.exibir_mensagem("tabela")

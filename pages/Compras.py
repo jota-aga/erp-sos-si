@@ -3,6 +3,7 @@ import pandas as pd
 from datetime import date, timedelta
 from utils import auth
 from enums.movimentacao_status import MovimentacaoStatus
+from enums.modo_formulario import ModoFormulario
 from services import compra_service, fornecedor_service, produto_service
 from utils import mensagens
 from entities.compra_item import CompraItem
@@ -58,17 +59,17 @@ try:
                         
                         itens.append(compra_item)
                     
-            confirmar=st.form_submit_button("Confirmar compra")
+            confirmar=st.form_submit_button(ModoFormulario.CADASTRAR.value+" Compra")
 
             if confirmar:
                 try:
                     compra = inicializar_compra_pelo_formulario()
     
                     compra_id=compra_service.registrar_compra(compra,itens,vencimento)
-                    mensagens.definir_mensagem("sucesso", "formulario", f"Compra #{compra_id} registrada. Estoque e financeiro atualizados.")
+                    mensagens.definir_mensagem("sucesso", "formulario", f"Compra #{compra_id} cadastrada. Estoque e financeiro atualizados.")
                     
                 except Exception as e:
-                    mensagens.definir_mensagem("erro", "formulario", str(e))
+                    mensagens.definir_mensagem("erro", "formulario", f"Não foi possível cadastrar a compra: {str(e)}")
                 
                 st.rerun()
 except Exception as e:
@@ -85,7 +86,7 @@ try:
     selecao = st.dataframe(df, width="stretch", hide_index=True, on_select="rerun", selection_mode="single-row")
     
 except Exception as e:
-    mensagens.definir_mensagem("erro", "tabela", ("Erro ao carregar tabela: " + str(e)))
+    mensagens.definir_mensagem("erro", "tabela", (str(e)))
     st.rerun()
     
 btn_cancelar_compra = st.button("Cancelar Compra")
@@ -102,7 +103,7 @@ if btn_cancelar_compra:
                 compra_service.cancelar_compra(compra["id"], usuario["email"])
                 mensagens.definir_mensagem("sucesso", "tabela", "Compra cancelada com sucesso!")
             except Exception as e:
-                mensagens.definir_mensagem("erro", "tabela", "Erro ao cancelar compra: " + str(e))
+                mensagens.definir_mensagem("erro", "tabela", "Não foi possível cancelar compra: " + str(e))
     else:
         mensagens.definir_mensagem("cuidado", "tabela", "Selecione uma compra na tabela")
             

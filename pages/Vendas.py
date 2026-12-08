@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from utils import auth
 from services import venda_service
 from enums.movimentacao_status import MovimentacaoStatus
+from enums.modo_formulario import ModoFormulario
 from services import cliente_service, produto_service, venda_service
 from utils import mensagens
 from entities.venda import Venda
@@ -53,14 +54,14 @@ try:
                         venda_item.preco_unitario = Decimal(str(preco_unitario))
                         
                         itens.append(venda_item)
-            confirmar=st.form_submit_button("Confirmar venda")
+            confirmar=st.form_submit_button(ModoFormulario.CADASTRAR.value+" Venda")
             if confirmar:
                 try:
                     venda = iniciar_venda_do_formulario()
                     venda_id=venda_service.registrar_venda(venda, itens, vencimento)
                     mensagens.definir_mensagem("sucesso", "formulario", f"Venda #{venda_id} registrada. Estoque e financeiro atualizados.")
                 except Exception as e: 
-                    mensagens.definir_mensagem("erro", "formulario", str(e))
+                    mensagens.definir_mensagem("erro", "formulario", f"Não foi possível registrar a venda: {str(e)}")
                     
                 st.rerun()
 except Exception as e:

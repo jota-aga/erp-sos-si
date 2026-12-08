@@ -7,6 +7,8 @@ from utils import mensagens
 import traceback
 from entities.categoria import Categoria
 
+auth.exibir_autenticacao()
+
 categoria = None
 categoria_selecionada = st.session_state.get("categoria_edicao")
 modo_formulario = ModoFormulario.CADASTRAR
@@ -28,17 +30,6 @@ def iniciar_edicao_categoria():
     
     return categoria
 
-st.set_page_config(page_title="Cadastros | Distribuidora ERP", layout="wide")
-
-auth.exibir_autenticacao()
-
-st.title("Categorias")
-
-st.subheader("Formulário Categorias")
-
-if st.button("Nova Categorias"):
-    st.session_state["categoria_edicao"] = None
-    st.rerun()
     
 if(categoria_selecionada):
     modo_formulario = ModoFormulario.EDITAR
@@ -50,26 +41,37 @@ else:
 
 categorias = categoria_service.listar_categorias()
 
-with st.form("categoria_form", clear_on_submit=True):
+st.set_page_config(page_title="Cadastros | Distribuidora ERP", layout="wide")
+
+st.title("Categorias")
+
+st.subheader("Formulário Categoria")
+
+if modo_formulario == ModoFormulario.EDITAR:
+    btn_nova_categoria = st.button("Nova Categoria")
+    if btn_nova_categoria:
+        st.session_state["categoria_edicao"] = None
+        st.rerun()
+
+with st.form("categoria_form", clear_on_submit=True, width=800):
     mensagens.exibir_mensagem("formulario")
-    
 
-    a, b = st.columns(2)
-
-    categoria.nome = a.text_input(
+    categoria.nome = st.text_input(
         "Nome da categoria *",
-        value=categoria.nome
+        value=categoria.nome,
+        width=350
     )
     
     if(modo_formulario == ModoFormulario.EDITAR):
         opcoes_ativo = [True, False]
-        categoria.ativo = b.selectbox("Ativo",
+        categoria.ativo = st.selectbox("Ativo",
                     options=opcoes_ativo,
                     index= opcoes_ativo.index(categoria.ativo))
         
-    categoria.descricao = a.text_area(
+    categoria.descricao = st.text_area(
         "Descrição da categoria",
-        value=categoria.descricao
+        value=categoria.descricao,
+        width=600
     )
 
     
@@ -90,7 +92,7 @@ with st.form("categoria_form", clear_on_submit=True):
             st.rerun()
             
         except Exception as e: 
-            mensagens.definir_mensagem("erro", "formulario", str(e))
+            mensagens.definir_mensagem("erro", "formulario", f"Não foi possível {modo_formulario.value.lower()} a categoria: {str(e)}")
             traceback.print_exc()
             st.rerun()
 

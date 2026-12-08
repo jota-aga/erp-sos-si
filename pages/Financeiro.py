@@ -8,6 +8,7 @@ from enums.status_conta_financeira import StatusDaContaFinanceira
 from enums.forma_pagamento import FormaPagamento
 from enums.origem_conta_financeira import OrigemContaFinanceira
 from enums.forma_pagamento import FormaPagamento
+from enums.modo_formulario import ModoFormulario
 from utils import mensagens
 from datetime import date, timedelta
 from entities.conta_financeira import ContaFinanceira
@@ -36,6 +37,7 @@ st.title("Financeiro")
 mensagens.exibir_mensagem("formulario_conta")
 
 with st.expander("Cadastrar conta manual", expanded=False):
+    st.subheader("Formulário Conta Manual")
     conta = iniciar_nova_conta_manual()
     with st.form("conta_manual"):
         conta.tipo_conta = st.selectbox("Tipo de Conta", tipos_conta, index= tipos_conta.index(conta.tipo_conta))
@@ -44,7 +46,7 @@ with st.expander("Cadastrar conta manual", expanded=False):
         conta.valor_original = st.number_input("Valor a ser pago", 1, value=conta.valor_original)
         conta.valor_pago = st.number_input("Valor já pago", 0, value=conta.valor_pago)
         conta.contraparte = st.text_input("Contraparte", value=conta.contraparte)
-        if st.form_submit_button("Registrar Conta"):
+        if st.form_submit_button(ModoFormulario.CADASTRAR.value+" Conta"):
             try:
                 financeiro_service.registrar_conta_manual(conta)
                 mensagens.definir_mensagem("sucesso", "formulario_conta", "Conta Registrada")
@@ -58,16 +60,15 @@ with st.expander("Cadastrar conta manual", expanded=False):
 mensagens.exibir_mensagem("formulario_financeiro")
 pagar,receber=st.tabs(["Contas a pagar","Contas a receber"])
 
-pagar.subheader("Pagamento")
-receber.subheader("Recebimento")
+pagar.subheader("Formulário Pagamento")
+receber.subheader("Formulário Recebimento")
 
-for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFinanceira.PAGAMENTO.name),
-                           (receber,TipoContaFinanceira.RECEBER.name, TipoMovimentacaoFinanceira.RECEBIMENTO.name)]:
+for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFinanceira.PAGAMENTO.value),
+                           (receber,TipoContaFinanceira.RECEBER.name, TipoMovimentacaoFinanceira.RECEBIMENTO.value)]:
     try:
         with tab:            
-            contas=[x for x in conta_financeira_service.listar_contas(tipo) if x['status'] in (StatusDaContaFinanceira.ABERTA.name, 
+            contas=[x for x in conta_financeira_service.listar_contas_por_tipo(tipo) if x['status'] in (StatusDaContaFinanceira.ABERTA.name, 
                                                                 StatusDaContaFinanceira.PARCIAL.name)]
-            
             if contas:
                 with st.form(f"liquidar_{tipo}"):
                     
@@ -75,10 +76,10 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
                     valor=st.number_input(f"Valor do {label.lower()} (R$)", min_value=0.01, max_value=float(conta['saldo']), value=float(conta['saldo']), step=1.0)
                     forma=st.selectbox("Forma", [forma.name for forma in FormaPagamento])
                     obs=st.text_input("Observação")
-                    if st.form_submit_button(f"Registrar {label.lower()}"):
+                    if st.form_submit_button(f"{ModoFormulario.CADASTRAR.value} {label}"):
                         try:
                             financeiro_service.registrar_movimentacao_financeira(conta['id'],valor,forma,usuario.get('email'),obs)
-                            mensagens.definir_mensagem("sucesso", "formulario_financeiro", f"{label} registrado.")
+                            mensagens.definir_mensagem("sucesso", "formulario_financeiro", f"{label} cadastrado")
 
                         except Exception as e: 
                             mensagens.definir_mensagem("erro", "formulario_financeiro", str(e))
@@ -89,7 +90,8 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
                 st.text("Não há contas abertas ou parciais neste grupo.")
                 
     except Exception as e:
-        mensagens.definir_mensagem("erro", "formulario", "Não foi possível concluir a ação: "+str(e)) 
+        mensagens.definir_mensagem("erro", "formulario", f"Não foi possível cadastrar o {label}: {str(e)}") 
+        st.rerun()
 
 mensagens.exibir_mensagem("tabela_contas_pagamento")           
 try:        
