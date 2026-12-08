@@ -122,7 +122,7 @@ def excluir_item_compra(item_compra_id, usuario_email):
             raise ValueError("Estoque é menor do que quantidade já comprada")
         
         saldo_apos = estoque_saldo_repository.baixar_quantidade(produto_id, quantidade, conn)
-        estoque_movimentacao_repository.registrar_movimentacao(produto_id, TipoMovimentacaoNoEstoque.ESTORNO_COMPRA.name, quantidade, saldo_apos, usuario_email, compra_id, None, None, conn)
+        estoque_movimentacao_repository.registrar_movimentacao(produto_id, TipoMovimentacaoNoEstoque.AJUSTE_SAIDA.name, quantidade, saldo_apos, usuario_email, compra_id, None, None, conn)
         
         novo_total = Decimal(compra["total"]) - (Decimal(item_compra["quantidade"]) * Decimal(item_compra["custo_unitario"]))
         compra_repository.atualizar_total(compra_id, novo_total, conn)
@@ -148,7 +148,7 @@ def excluir_item_venda(item_venda_id, usuario_email):
         venda_id = item_venda["venda_id"]
                 
         saldo_apos = estoque_saldo_repository.adicionar_quantidade(produto_id, quantidade, conn)
-        estoque_movimentacao_repository.registrar_movimentacao(produto_id, TipoMovimentacaoNoEstoque.ESTORNO_VENDA.name, quantidade, saldo_apos, usuario_email, None, venda_id, f"Estorno da venda {venda_id}", conn)
+        estoque_movimentacao_repository.registrar_movimentacao(produto_id, TipoMovimentacaoNoEstoque.AJUSTE_ENTRADA.name, quantidade, saldo_apos, usuario_email, None, venda_id, f"Estorno da venda {venda_id}", conn)
         
         novo_total = Decimal(venda["total"]) - (Decimal(item_venda["quantidade"]) * Decimal(item_venda["preco_unitario"]))
         venda_repository.atualizar_total(venda_id, novo_total, conn)
@@ -159,3 +159,4 @@ def excluir_item_venda(item_venda_id, usuario_email):
             conta_financeira_repository.atualizar_status_tipo_venda(venda_id, StatusDaContaFinanceira.CANCELADA.name, conn)
         
         venda_item_repository.excluir(item_venda["id"], conn)
+        
