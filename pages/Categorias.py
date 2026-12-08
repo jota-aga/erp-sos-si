@@ -66,7 +66,8 @@ with st.form("categoria_form", clear_on_submit=True, width=800):
         opcoes_ativo = [True, False]
         categoria.ativo = st.selectbox("Ativo",
                     options=opcoes_ativo,
-                    index= opcoes_ativo.index(categoria.ativo))
+                    index= opcoes_ativo.index(categoria.ativo),
+                    width=100)
         
     categoria.descricao = st.text_area(
         "Descrição da categoria",

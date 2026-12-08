@@ -19,7 +19,7 @@ tipos_conta = [TipoContaFinanceira.PAGAR.name, TipoContaFinanceira.RECEBER.name]
 def iniciar_nova_conta_manual():
     conta = ContaFinanceira()
     conta.tipo_conta = TipoContaFinanceira.PAGAR.name
-    conta.descricao = ""
+    conta.descricao = "Conta Manual"
     conta.vencimento = date.today() + timedelta(days=30)
     conta.valor_original = 1
     conta.valor_pago = 0
@@ -39,7 +39,7 @@ mensagens.exibir_mensagem("formulario_conta")
 with st.expander("Cadastrar conta manual", expanded=False):
     st.subheader("Formulário Conta Manual")
     conta = iniciar_nova_conta_manual()
-    with st.form("conta_manual"):
+    with st.form("conta_manual", clear_on_submit=True):
         conta.tipo_conta = st.selectbox("Tipo de Conta", tipos_conta, index= tipos_conta.index(conta.tipo_conta))
         conta.descricao = st.text_input("Descrição", value=conta.descricao)
         conta.vencimento = st.date_input("Vencimento da conta a pagar",  value=conta.vencimento)
@@ -49,7 +49,7 @@ with st.expander("Cadastrar conta manual", expanded=False):
         if st.form_submit_button(ModoFormulario.CADASTRAR.value+" Conta"):
             try:
                 financeiro_service.registrar_conta_manual(conta)
-                mensagens.definir_mensagem("sucesso", "formulario_conta", "Conta Registrada")
+                mensagens.definir_mensagem("sucesso", "formulario_conta", "Conta Manual Registrada")
                         
             except Exception as e:
                 mensagens.definir_mensagem("erro", "formulario_conta", str(e))
@@ -73,7 +73,7 @@ for tab,tipo,label in [(pagar,TipoContaFinanceira.PAGAR.name,TipoMovimentacaoFin
                 with st.form(f"liquidar_{tipo}"):
                     
                     conta=st.selectbox("Conta", contas, format_func=lambda x:f"#{x['id']} · {x['descricao']} · saldo R$ {x['saldo']} · vence {x['vencimento']}")
-                    valor=st.number_input(f"Valor do {label.lower()} (R$)", min_value=0.01, max_value=float(conta['saldo']), value=float(conta['saldo']), step=1.0)
+                    valor=st.number_input(f"Valor do {label.lower()} (R$)", min_value=0.01, step=1.0)
                     forma=st.selectbox("Forma", [forma.name for forma in FormaPagamento])
                     obs=st.text_input("Observação")
                     if st.form_submit_button(f"{ModoFormulario.CADASTRAR.value} {label}"):

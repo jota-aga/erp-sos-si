@@ -23,7 +23,6 @@ def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None
             tipo = conta['tipo']
             valor_original = conta['valor_original']
             valor_pago = conta['valor_pago']
-            status = conta['status']
 
             saldo = Decimal(str(valor_original)) - Decimal(str(valor_pago))
 
@@ -39,6 +38,7 @@ def registrar_movimentacao_financeira(conta_id, valor, forma, usuario_email=None
             
             novo_pago = Decimal(str(valor_pago)) + valor
             novo_status = StatusDaContaFinanceira.PAGA.name if novo_pago == Decimal(str(valor_original)) else StatusDaContaFinanceira.PARCIAL.name
+            
             conta_financeira_repository.atualizar_liquidacao(conta_id, novo_pago, novo_status, conn)
 
 def registrar_conta_manual(conta):

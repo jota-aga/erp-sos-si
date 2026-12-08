@@ -47,6 +47,6 @@ def obter_por_conta_id(conta_id, conn=None):
 def cancelar_conta_manual(conta_id, conn=None):
     return execute("UPDATE contas_financeiras SET status='CANCELADA' WHERE id=%s", (conta_id,), conn)
  
-def inserir_conta_manual(tipo, descricao, contraparte, valor_pago, valor_original, vencimento):
-    return execute("""INSERT INTO contas_financeiras(tipo,origem,descricao,contraparte,valor_original,valor_pago,vencimento)VALUES (%s,'MANUAL',%s,%s,%s,%s,%s)""", (tipo, descricao, contraparte, valor_pago, valor_original, vencimento))
+def inserir_conta_manual(tipo, descricao, contraparte, valor_original, valor_pago, vencimento):
+    return execute("""INSERT INTO contas_financeiras(tipo,origem,descricao,contraparte,valor_original,valor_pago,vencimento)VALUES (%s,'MANUAL',%s,%s,%s,%s,%s)""", (tipo, descricao, contraparte, valor_original, valor_pago, vencimento))
     
