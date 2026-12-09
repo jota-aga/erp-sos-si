@@ -1,5 +1,7 @@
 from repositories import cliente_repository
-            
+from utils.validador_documento import validar_cpf, validar_cnpj
+from enums.tipo_cliente import TipoCliente
+
 def salvar_cliente(cliente):
     validar_documento_repetido(cliente)
     validar_dados(cliente)
@@ -26,6 +28,17 @@ def deletar_cliente(cleinte_id):
 def validar_dados(cliente):
     if not cliente.nome.strip():
             raise ValueError("Nome é obrigatório.")
+    if not cliente.documento:
+        raise ValueError("CPF/CNPJ é obrigatório.")
+    else:
+        valido = False
+        if(cliente.tipo == TipoCliente.PF):
+            valido = validar_cpf(cliente.documento)
+        else:
+           valido = validar_cnpj(cliente.documento)
+        
+        if not valido:
+            raise ValueError("CPF/CNPJ inválido.") 
         
 def validar_documento_repetido(cliente):
     if(cliente.documento):

@@ -1,4 +1,5 @@
 from repositories import fornecedor_repository
+from utils.validador_documento import validar_cnpj
             
 def salvar_fornecedor(fornecedor):
                 
@@ -28,6 +29,10 @@ def deletar_fornecedor(fornecedor_id):
 def validar_dados(fornecedor):
     if not fornecedor.razao_social.strip():
             raise ValueError("Razão Social é obrigatório.")
+    if not fornecedor.documento:
+        raise ValueError("CNPJ é obrigatório.")
+    if not validar_cnpj(fornecedor.documento):
+        raise ValueError("CNPJ inválido.")
         
 def validar_documento_repetido(fornecedor):
     if(fornecedor.documento):
