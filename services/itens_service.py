@@ -42,7 +42,7 @@ def preparar_item_venda(venda_item: VendaItem, conn):
     if venda_item.quantidade <= 0:
         raise ValueError("Quantidade deve ser maior que zero")
     
-    if venda_item.custo_unitario <= 0:
+    if venda_item.preco_unitario <= 0:
             raise ValueError("Custo unitário deve ser maior que zero")
     
     produto = produto_repository.obter_ativo(venda_item.produto_id, conn)
@@ -59,7 +59,7 @@ def preparar_item_venda(venda_item: VendaItem, conn):
                     f"solicitado: {venda_item.quantidade}."
                 )
     
-    total = venda_item.quantidade * Decimal(venda_item.preco_unitario)
+    total = Decimal(venda_item.quantidade) * Decimal(venda_item.preco_unitario)
     
     return total 
 
