@@ -3,17 +3,17 @@
 ERP acadêmico simplificado para uma distribuidora de bebidas, alinhado ao projeto prático de Sistemas de Informação e Tecnologias (UFAPE, 2026.2).
 
 ## Módulos
-- Cadastros: produtos, fornecedores e clientes.
+- Cadastros: produtos, categorias, fornecedores e clientes.
 - Compras: registro de compra, itens, entrada no estoque e contas a pagar.
 - Vendas: registro de venda, itens, baixa no estoque e contas a receber.
 - Estoque: saldo por produto e histórico de movimentações.
 - Financeiro: contas a pagar/receber e registro de pagamentos/recebimentos.
-- Dashboard: indicadores calculados exclusivamente a partir dos dados do ERP.
-
+- Itens: adicionar e excluir itens das compras ou vendas.
 ## Arquitetura
 - `app.py` e `pages/`: interface Streamlit.
 - `services/`: regras de negócio e transações entre módulos.
 - `repositories/`: consultas SQL e persistência, separados por entidade.
+- `entities/`: entidade usando dataclass
 - `db/`: conexão e esquema PostgreSQL.
 
 ## Requisitos
