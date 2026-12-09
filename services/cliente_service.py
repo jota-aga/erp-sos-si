@@ -32,7 +32,7 @@ def validar_dados(cliente):
         raise ValueError("CPF/CNPJ é obrigatório.")
     else:
         valido = False
-        if(cliente.tipo == TipoCliente.PF):
+        if(cliente.tipo == TipoCliente.PF.name):
             valido = validar_cpf(cliente.documento)
         else:
            valido = validar_cnpj(cliente.documento)
