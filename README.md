@@ -10,7 +10,7 @@ ERP acadêmico simplificado para uma distribuidora de bebidas, alinhado ao proje
 - Financeiro: contas a pagar/receber e registro de pagamentos/recebimentos.
 - Itens: adicionar e excluir itens das compras ou vendas.
 ## Arquitetura
-- `app.py` e `pages/`: interface Streamlit.
+- `Inicio.py` e `pages/`: interface Streamlit.
 - `services/`: regras de negócio e transações entre módulos.
 - `repositories/`: consultas SQL e persistência, separados por entidade.
 - `entities/`: entidade usando dataclass
