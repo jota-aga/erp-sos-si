@@ -18,3 +18,6 @@ def obter_por_id(id, conn=None):
 
 def excluir(id, conn=None):
     return execute("DELETE FROM venda_itens WHERE id = %s", (id,), conn)
+
+def excluir_por_venda_id(venda_id, conn):
+        return execute("DELETE FROM venda_itens WHERE venda_id=%s", (venda_id,), conn)

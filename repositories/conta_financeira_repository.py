@@ -38,6 +38,9 @@ def atualizar_liquidacao(conta_id, valor_pago, status, conn=None):
 def atualizar_por_compra_id(compra_id, valor_original, conn=None):
     return execute("UPDATE contas_financeiras SET valor_original=%s WHERE compra_id=%s", (valor_original, compra_id), conn)
 
+def atualizar_por_venda_id(venda_id, valor_original, conn=None):
+    return execute("UPDATE contas_financeiras SET valor_original=%s WHERE venda_id=%s", (valor_original, venda_id), conn)
+
 def obter_por_compra_id(compra_id, conn=None):
      return fetch_one("SELECT tipo,valor_original,valor_pago,status FROM contas_financeiras WHERE compra_id=%s FOR UPDATE", (compra_id,), conn)
  

@@ -228,3 +228,101 @@ def cancelar_venda(venda_id, usuario_email=None):
         
 def listar_vendas():
     return venda_repository.listar()
+
+# Cole no venda_service.py (confira se os imports abaixo já existem)
+from decimal import Decimal
+from db.connection import transaction
+from repositories import (estoque_saldo_repository, estoque_movimentacao_repository,
+    cliente_repository, venda_repository, venda_item_repository,
+    produto_repository, conta_financeira_repository)
+from enums.tipo_movimentacao_estoque import TipoMovimentacaoNoEstoque
+from enums.status_conta_financeira import StatusDaContaFinanceira
+from enums.movimentacao_status import MovimentacaoStatus
+
+
+def somar_quantidades(pares):
+    totais = {}
+    for produto_id, quantidade in pares:
+        totais[produto_id] = totais.get(produto_id, Decimal("0")) + Decimal(str(quantidade))
+    return totais
+
+
+def ajustar_estoque_venda(venda_id, produto_id, diferenca, usuario_email, conn):
+    # diferenca > 0: vendeu mais, sai do estoque. diferenca < 0: volta ao estoque
+    if diferenca > 0:
+        if diferenca > estoque_saldo_repository.bloquear_saldo(produto_id, conn):
+            raise ValueError(f"Estoque insuficiente para o produto {produto_id}.")
+        saldo = estoque_saldo_repository.baixar_quantidade(produto_id, diferenca, conn)
+        tipo = TipoMovimentacaoNoEstoque.SAIDA_VENDA
+    else:
+        saldo = estoque_saldo_repository.adicionar_quantidade(produto_id, -diferenca, conn)
+        tipo = TipoMovimentacaoNoEstoque.ESTORNO_VENDA
+
+    estoque_movimentacao_repository.registrar_movimentacao(
+        produto_id, tipo.name, abs(diferenca), saldo, usuario_email,
+        None, venda_id,  # ordem presumida: compra_id, venda_id
+        f"Atualização da venda #{venda_id}", conn
+    )
+
+
+def atualizar_venda(venda, itens, vencimento, usuario_email=None):
+    if not itens:
+        raise ValueError("Adicione ao menos um item à venda.")
+    if any(i.quantidade <= 0 or i.preco_unitario <= 0 for i in itens):
+        raise ValueError("Quantidade e preço devem ser positivos.")
+
+    total = sum(i.quantidade * i.preco_unitario for i in itens).quantize(Decimal("0.01"))
+    usuario_email = usuario_email or venda.criado_por
+
+    with transaction() as conn:
+        atual = venda_repository.obter_por_id_com_bloqueio(venda.id, conn)
+        if not atual:
+            raise ValueError("Venda não encontrada.")
+        if atual["status"] == MovimentacaoStatus.CANCELADA.name:
+            raise ValueError("Não é possível atualizar uma venda cancelada.")
+
+        conta = conta_financeira_repository.obter_por_venda_id(venda.id, conn)
+        if conta["status"] != StatusDaContaFinanceira.ABERTA.name:
+            raise ValueError("A conta financeira não está mais aberta.")
+
+        if not cliente_repository.obter_ativo(venda.cliente_id, conn):
+            raise ValueError("Cliente não encontrado ou inativo.")
+        for item in itens:
+            if not produto_repository.obter_ativo(item.produto_id, conn):
+                raise ValueError(f"Produto {item.produto_id} não encontrado ou inativo.")
+
+        antigos = venda_item_repository.listar_venda_itens_por_venda_id(venda.id, conn)
+        antes = somar_quantidades((i["produto_id"], i["quantidade"]) for i in antigos)
+        depois = somar_quantidades((i.produto_id, i.quantidade) for i in itens)
+
+        for produto_id in sorted(antes.keys() | depois.keys()):
+            diferenca = depois.get(produto_id, Decimal("0")) - antes.get(produto_id, Decimal("0"))
+            if diferenca != 0:
+                ajustar_estoque_venda(venda.id, produto_id, diferenca, usuario_email, conn)
+
+        venda_item_repository.excluir_por_venda_id(venda.id, conn)
+        for item in itens:
+            custo = produto_repository.obter_custo_referencia(
+                    str(item.produto_id)
+                )
+            venda_item_repository.inserir_item(
+                venda.id, item.produto_id, item.quantidade, item.preco_unitario, custo, conn
+            )
+
+        venda_repository.atualizar(venda.id, venda.cliente_id, venda.observacao, total, conn)
+        conta_financeira_repository.atualizar_por_venda_id(
+            venda.id, total, conn
+        )
+
+    return venda.id
+
+
+def obter_venda_por_id(id):
+    with transaction() as conn:
+        venda = venda_repository.obter_por_id_com_bloqueio(id, conn)
+    return venda
+
+
+def obter_itens_por_venda_id(venda_id):
+    with transaction() as conn:
+        return venda_item_repository.listar_venda_itens_por_venda_id(venda_id, conn)

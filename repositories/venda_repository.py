@@ -18,10 +18,13 @@ def inserir(cliente_id, observacao, total, usuario_email, conn=None):
         (cliente_id, observacao or None, total, usuario_email,), conn, returning=True)
 
 def obter_por_id_com_bloqueio(venda_id, conn):
-    return fetch_one("SELECT id, data_venda, total, status FROM vendas WHERE id=%s FOR UPDATE", (venda_id,), conn)
+    return fetch_one("SELECT id, data_venda, total, status, cliente_id FROM vendas WHERE id=%s FOR UPDATE", (venda_id,), conn)
 
 def atualizar_status(venda_id, status, conn):
     return execute("UPDATE vendas SET status=%s WHERE id=%s", (status, venda_id,), conn)
 
 def atualizar_total(venda_id, total, conn):
     return execute("UPDATE vendas SET total=%s WHERE id=%s", (total, venda_id,), conn)
+
+def atualizar(venda_id, cliente_id, observacao, total, conn):
+    return execute("UPDATE vendas SET total=%s, cliente_id=%s, observacao=%s WHERE id=%s", (total, cliente_id, observacao, venda_id), conn)
