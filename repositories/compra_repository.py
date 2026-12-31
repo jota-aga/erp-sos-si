@@ -25,4 +25,8 @@ def atualizar_total(compra_id, total, conn=None):
     return execute("UPDATE compras SET total=%s WHERE id=%s", (total, compra_id), conn)
 
 def obter_por_id_com_bloqueio(compra_id, conn=None):
-    return fetch_one("SELECT id, data_compra, total, status, numero_documento FROM compras WHERE id=%s", (compra_id,), conn)
+    return fetch_one("SELECT id, data_compra, total, status, numero_documento, fornecedor_id FROM compras WHERE id=%s", (compra_id,), conn)
+
+def atualizar(id, fornecedor_id, documento, observacao, total, conn=None):
+    return execute("UPDATE compras SET fornecedor_id=%s, numero_documento=%s ,observacao=%s,total=%s WHERE id=%s RETURNING id",
+        (fornecedor_id, documento or None, observacao or None, total, id), conn, returning=True)

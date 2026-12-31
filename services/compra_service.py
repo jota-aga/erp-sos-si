@@ -14,8 +14,8 @@ def validar_itens(itens):
         if not item.quantidade.is_finite() or item.quantidade <= 0:
             raise ValueError("A quantidade deve ser positiva.")
 
-        if not item.custo_unitario.is_finite() or item.custo_unitario < 0:
-            raise ValueError("O custo unitário não pode ser negativo.")
+        if not item.custo_unitario.is_finite() or item.custo_unitario <= 0:
+            raise ValueError("O custo unitário deve ser positivo.")
 
 def calcular_total(itens):
     total = sum(
@@ -179,3 +179,103 @@ def cancelar_compra(compra_id, usuario_email=None):
         
 def listar_compras():
     return compra_repository.listar()
+
+def somar_quantidades(pares):
+    totais = {}
+    for produto_id, quantidade in pares:
+        totais[produto_id] = totais.get(produto_id, Decimal("0")) + Decimal(str(quantidade))
+    return totais
+
+
+def ajustar_estoque(compra_id, produto_id, diferenca, usuario_email, conn):
+    if diferenca > 0:
+        saldo = estoque_saldo_repository.adicionar_quantidade(produto_id, diferenca, conn)
+        tipo = TipoMovimentacaoNoEstoque.ENTRADA_COMPRA
+    else:
+        if -diferenca > estoque_saldo_repository.bloquear_saldo(produto_id, conn):
+            raise ValueError(f"Estoque insuficiente para reduzir o produto {produto_id}.")
+        saldo = estoque_saldo_repository.baixar_quantidade(produto_id, -diferenca, conn)
+        tipo = TipoMovimentacaoNoEstoque.ESTORNO_COMPRA
+
+    estoque_movimentacao_repository.registrar_movimentacao(
+        produto_id,
+        tipo.name,
+        abs(diferenca),
+        saldo,
+        usuario_email,
+        compra_id,
+        None,
+        f"Atualização da compra #{compra_id}",
+        conn
+    )
+
+
+def atualizar_compra(compra, itens, vencimento, usuario_email=None):
+    validar_itens(itens)
+    total = calcular_total(itens)
+    usuario_email = usuario_email or compra.criado_por
+
+    with transaction() as conn:
+        compra_atual = compra_repository.obter_por_id_com_bloqueio(compra.id, conn)
+
+        if not compra_atual:
+            raise ValueError("Compra não encontrada.")
+
+        if compra_atual["status"] == MovimentacaoStatus.CANCELADA.name:
+            raise ValueError("Não é possível atualizar uma compra cancelada.")
+
+        validar_conta_financeira(compra.id, conn)
+
+        if not fornecedor_repository.obter_ativo(compra.fornecedor_id, conn):
+            raise ValueError("Fornecedor não encontrado ou inativo.")
+
+        for item in itens:
+            if not produto_repository.obter_ativo(item.produto_id, conn):
+                raise ValueError(f"Produto {item.produto_id} não encontrado ou inativo.")
+
+        itens_antigos = compra_item_repository.listar_compra_itens_por_compra_id(compra.id, conn)
+
+        antes = somar_quantidades((i["produto_id"], i["quantidade"]) for i in itens_antigos)
+        depois = somar_quantidades((i.produto_id, i.quantidade) for i in itens)
+
+        for produto_id in sorted(antes.keys() | depois.keys()):
+            diferenca = depois.get(produto_id, Decimal("0")) - antes.get(produto_id, Decimal("0"))
+            if diferenca != 0:
+                ajustar_estoque(compra.id, produto_id, diferenca, usuario_email, conn)
+
+        compra_item_repository.excluir_por_compra_id(compra.id, conn)
+
+        custos_antigos = {
+            (i["produto_id"], Decimal(str(i["custo_unitario"]))) for i in itens_antigos
+        }
+
+        for item in itens:
+            compra_item_repository.inserir_item(
+                compra.id, item.produto_id, item.quantidade, item.custo_unitario, conn
+            )
+            if (item.produto_id, item.custo_unitario) not in custos_antigos:
+                produto_repository.atualizar_custo(item.custo_unitario, item.produto_id, conn)
+
+        compra_repository.atualizar(
+            compra.id,
+            compra.fornecedor_id,
+            compra.numero_documento,
+            compra.observacao,
+            total,
+            conn
+        )
+                
+        conta_financeira_repository.atualizar_por_compra_id(compra.id, total, conn)
+
+    return compra.id
+
+
+def obter_compra_por_id(id):
+    with transaction() as conn:
+        compra = dict(compra_repository.obter_por_id_com_bloqueio(id, conn))
+    return compra
+
+
+def obter_itens_por_compra_id(compra_id):
+    with transaction() as conn:
+        return compra_item_repository.listar_compra_itens_por_compra_id(compra_id, conn)
